@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Arthropods 3D Biology Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    
+    /* Top Subphylum Tabs */
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: #161b22; border-bottom: 1px solid #30363d; }
+    h1 { font-size: 1.1rem; color: #58a6ff; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab { padding: 8px 14px; background: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+    .tab:hover { background: #30363d; }
+    .tab.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
+
+    /* Main Layout */
+    main { display: flex; flex: 1; overflow: hidden; }
+    #viewer-container { flex: 1; position: relative; background: radial-gradient(circle at center, #1b222c 0%, #090c10 100%); }
+    
+    /* Controls Overlay */
+    .controls { position: absolute; bottom: 20px; left: 20px; background: rgba(22, 27, 34, 0.9); padding: 12px 16px; border-radius: 8px; border: 1px solid #30363d; display: flex; align-items: center; gap: 14px; }
+    .controls label { font-size: 0.9rem; font-weight: 600; color: #58a6ff; }
+    input[type="range"] { accent-color: #58a6ff; cursor: pointer; }
+    #status { position: absolute; top: 16px; left: 16px; background: rgba(22, 27, 34, 0.85); padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; color: #8b949e; border: 1px solid #30363d; }
+
+    /* Right Biology Panel */
+    aside { width: 380px; background: #161b22; border-left: 1px solid #30363d; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    aside h2 { font-size: 1.4rem; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
+    .card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
+    .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #79c0ff; margin-bottom: 6px; }
+    .card p { font-size: 0.92rem; line-height: 1.5; color: #c9d1d9; }
+    .badge { display: inline-block; background: #21262d; border: 1px solid #30363d; padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; margin: 3px 4px 0 0; color: #a5d6ff; }
+  </style>
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <header>
+    <h1>Arthropoda 3D Explorer</h1>
+    <div class="tabs" id="tabs"></div>
+  </header>
+
+  <main>
+    <div id="viewer-container">
+      <div id="status">Loading 3D specimen...</div>
+      <div class="controls">
+        <label for="xray">X-Ray Shell Opacity:</label>
+        <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" />
+        <span id="xray-val">100%</span>
+      </div>
+    </div>
+
+    <aside id="info-panel">
+      <h2 id="title">Hexapoda</h2>
+      <div class="card">
+        <h3>3D Model & Real Examples</h3>
+        <div id="examples"></div>
+      </div>
+      <div class="card">
+        <h3>Body Plan & Composition</h3>
+        <p id="body-plan"></p>
+      </div>
+      <div class="card">
+        <h3>Respiratory System (How It Breathes)</h3>
+        <p id="respiration"></p>
+      </div>
+      <div class="card">
+        <h3>Excretory System (Name & Structure)</h3>
+        <p id="excretion"></p>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // 1. BIOLOGICAL DATA FOR ALL 5 SUBPHYLA
+    const SUBPHYLA = {
+      hexapoda: {
+        name: "Hexapoda (Insects)",
+        glb: "./hexapoda.glb",
+        examples: ["Beetles", "Butterflies", "Ants", "Bees", "Grasshoppers"],
+        body: "Divided into 3 tagmata: Head (1 pair of antennae, compound eyes), Thorax (3 pairs / 6 walking legs + usually 2 pairs of wings), and Abdomen. Exoskeleton is made of tough chitin + cross-linked proteins with a waxy waterproof epicuticle.",
+        respiration: "Tracheal system: air enters through lateral pores called spiracles and travels directly to tissues through branching chitin-lined tubes (tracheae and tracheoles).",
+        excretion: "Malpighian tubules: slender blind-ended epithelial tubes extending from the midgut-hindgut junction into the hemolymph; they absorb nitrogenous waste and convert it into dry uric acid."
+      },
+      chelicerata: {
+        name: "Chelicerata",
+        glb: "./chelicerata.glb", // Falls back to 3D placeholder until exported
+        examples: ["Spiders", "Scorpions", "Ticks", "Mites", "Horseshoe Crabs"],
+        body: "Divided into 2 tagmata: Cephalothorax (prosoma) and Abdomen (opisthosoma). No antennae; has chelicerae (fangs/pincers), pedipalps, and 4 pairs (8) of walking legs. Exoskeleton is composed of sclerotized chitin.",
+        respiration: "Book lungs (folded leaf-like hemolymph-filled lamellae inside an air chamber) and/or tracheae in terrestrial spiders/scorpions; book gills in marine horseshoe crabs.",
+        excretion: "Malpighian tubules (endodermal blind tubules filtering hemolymph into the gut) paired with Coxal glands (sac-like nephridial organs opening at the base of the legs) that excrete guanine/uric acid."
+      },
+      crustacea: {
+        name: "Crustacea",
+        glb: "./crustacea.glb",
+        examples: ["Crabs", "Lobsters", "Shrimp", "Barnacles", "Woodlice"],
+        body: "Typically has a Cephalothorax (often covered by a hard carapace) and Abdomen, with 2 pairs of antennae, mandibles, and biramous (two-branched) appendages. Exoskeleton is heavily calcified—chitin reinforced with calcium carbonate (CaCO₃).",
+        respiration: "Feathery gills (branchiae) attached to thoracic appendages or inside gill chambers, allowing gas exchange directly with water.",
+        excretion: "Antennal glands (Green glands) or Maxillary glands: paired tubular structures at the base of the antennae/maxillae consisting of an end sac, labyrinth, and bladder that excrete ammonia."
+      },
+      myriapoda: {
+        name: "Myriapoda",
+        glb: "./myriapoda.glb",
+        examples: ["Centipedes (Chilopoda)", "Millipedes (Diplopoda)"],
+        body: "Divided into 2 regions: a distinct Head (1 pair of antennae, mandibles, maxillae) and a long, multi-segmented Trunk with many leg pairs (1 pair/segment in centipedes; 2 pairs/diplosegment in millipedes). Made of flexible, non-waxy chitin (calcified in millipedes).",
+        respiration: "Tracheal system with paired spiracles along the trunk segments leading into branching air tubes.",
+        excretion: "Malpighian tubules: long, thin ectodermal/endodermal tubules bathed in hemolymph that empty uric acid or ammonia waste into the hindgut."
+      },
+      trilobitomorpha: {
+        name: "Trilobitomorpha (Extinct)",
+        glb: "./trilobitomorpha.glb",
+        examples: ["Trilobites (e.g., Elrathia, Phacops, Paradoxides)"],
+        body: "Flattened oval body divided longitudinally into 3 lobes (axial lobe + 2 pleural lobes) and transversely into Cephalon (head with 1 pair of antennae), segmented Thorax, and Pygidium (tail). Exoskeleton was chitin heavily mineralized with calcite (CaCO₃).",
+        respiration: "Gill branches (exopodites): delicate filamentous gill combs on the upper branch of their biramous legs used for aquatic respiration.",
+        excretion: "Inferred Nephridia / Coxal-type segmental glands located near the limb bases that filtered coelomic/hemolymph fluid into the surrounding seawater."
+      }
+    };
+
+    // 2. THREE.JS SCENE SETUP
+    const container = document.getElementById('viewer-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+    camera.position.set(3, 2.5, 4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    dirLight.position.set(5, 8, 5);
+    scene.add(dirLight);
+    const backLight = new THREE.DirectionalLight(0x58a6ff, 0.8);
+    backLight.position.set(-5, -3, -5);
+    scene.add(backLight);
+
+    const loader = new GLTFLoader();
+    let currentGroup = new THREE.Group();
+    scene.add(currentGroup);
+
+    // 3. PROCEDURAL 3D STAND-INS (Used until you export the other 4 .glb files)
+    function createPlaceholder(key) {
+      const group = new THREE.Group();
+      const shellMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, metalness: 0.2, transparent: true });
+      const organMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x4c0519 });
+
+      const segments = key === 'myriapoda' ? 8 : key === 'trilobitomorpha' ? 5 : 2;
+      for (let i = 0; i < segments; i++) {
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), shellMat.clone());
+        seg.name = `Shell_Segment_${i}`;
+        seg.scale.set(key === 'trilobitomorpha' ? 1.5 : 1, 0.7, 1);
+        seg.position.z = (i - segments / 2) * 0.65;
+        group.add(seg);
+      }
+      // Internal digestive/excretory core so X-ray works on placeholders too
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, segments * 0.6, 16), organMat);
+      core.name = "Organ_Core";
+      core.rotation.x = Math.PI / 2;
+      group.add(core);
+      return group;
+    }
+
+    // 4. LOAD MODEL & CENTER IT
+    function loadSubphylum(key) {
+      const data = SUBPHYLA[key];
+      document.getElementById('title').textContent = data.name;
+      document.getElementById('body-plan').textContent = data.body;
+      document.getElementById('respiration').textContent = data.respiration;
+      document.getElementById('excretion').textContent = data.excretion;
+      document.getElementById('examples').innerHTML = data.examples.map(e => `<span class="badge">${e}</span>`).join('');
+
+      // Clear previous model
+      while (currentGroup.children.length > 0) currentGroup.remove(currentGroup.children[0]);
+      document.getElementById('status').textContent = `Loading ${data.glb}...`;
+
+      loader.load(
+        data.glb,
+        (gltf) => {
+          const model = gltf.scene;
+          // Auto-center and normalize size
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3()).length();
+          const center = box.getCenter(new THREE.Vector3());
+          model.position.sub(center);
+          if (size > 0) model.scale.setScalar(3.2 / size);
+
+          model.traverse((child) => {
+            if (child.isMesh && child.material) {
+              child.material = child.material.clone();
+              child.material.transparent = true;
+            }
+          });
+          currentGroup.add(model);
+          applyXray(document.getElementById('xray').value);
+          document.getElementById('status').textContent = `Loaded custom 3D model (${data.glb}) — Drag to rotate, scroll to zoom`;
+        },
+        undefined,
+        () => {
+          const fallback = createPlaceholder(key);
+          currentGroup.add(fallback);
+          applyXray(document.getElementById('xray').value);
+          document.getElementById('status').textContent = `Showing 3D anatomical stand-in (export ${data.glb} to replace)`;
+        }
+      );
+    }
+
+    // 5. X-RAY OPACITY SLIDER
+    function applyXray(val) {
+      const opacity = parseFloat(val);
+      document.getElementById('xray-val').textContent = `${Math.round(opacity * 100)}%`;
+      currentGroup.traverse((child) => {
+        if (child.isMesh && !child.name.startsWith('Organ_')) {
+          child.material.opacity = opacity;
+          child.material.depthWrite = opacity > 0.5;
+        }
+      });
+    }
+    document.getElementById('xray').addEventListener('input', (e) => applyXray(e.target.value));
+
+    // 6. BUILD TOP TABS
+    const tabsEl = document.getElementById('tabs');
+    Object.keys(SUBPHYLA).forEach((key, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'tab' + (idx === 0 ? ' active' : '');
+      btn.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        loadSubphylum(key);
+      };
+      tabsEl.appendChild(btn);
+    });
+
+    // Resize & Render Loop
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    loadSubphylum('hexapoda');
+    animate();
+  </script>
+</body>
+</html>
