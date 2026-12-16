@@ -2,41 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Arthropods 3D Biology Viewer</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-    body { background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    
-    /* Top Subphylum Tabs */
-    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: #161b22; border-bottom: 1px solid #30363d; }
-    h1 { font-size: 1.1rem; color: #58a6ff; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab { padding: 8px 14px; background: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
-    .tab:hover { background: #30363d; }
-    .tab.active { background: #1f6feb; border-color: #58a6ff; color: #fff; }
-
-    /* Main Layout */
-    main { display: flex; flex: 1; overflow: hidden; }
-    #viewer-container { flex: 1; position: relative; background: radial-gradient(circle at center, #1b222c 0%, #090c10 100%); }
-    
-    /* Controls Overlay */
-    .controls { position: absolute; bottom: 20px; left: 20px; background: rgba(22, 27, 34, 0.9); padding: 12px 16px; border-radius: 8px; border: 1px solid #30363d; display: flex; align-items: center; gap: 14px; }
-    .controls label { font-size: 0.9rem; font-weight: 600; color: #58a6ff; }
-    input[type="range"] { accent-color: #58a6ff; cursor: pointer; }
-    #status { position: absolute; top: 16px; left: 16px; background: rgba(22, 27, 34, 0.85); padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; color: #8b949e; border: 1px solid #30363d; }
-
-    /* Right Biology Panel */
-    aside { width: 380px; background: #161b22; border-left: 1px solid #30363d; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-    aside h2 { font-size: 1.4rem; color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 8px; }
-    .card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
-    .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #79c0ff; margin-bottom: 6px; }
-    .card p { font-size: 0.92rem; line-height: 1.5; color: #c9d1d9; }
-    #tip { position: fixed; z-index: 5; pointer-events: none; display: none; max-width: 260px; background: rgba(13,17,23,0.96); border: 1px solid #58a6ff; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; color: #c9d1d9; }
-    #tip b { display: block; color: #79c0ff; font-size: 0.9rem; margin-bottom: 2px; }
-    .card { transition: border-color 0.2s, box-shadow 0.2s; }
-    .card.hl { border-color: #58a6ff; box-shadow: 0 0 0 1px #58a6ff, 0 0 14px rgba(88,166,255,0.35); }
-    .badge { display: inline-block; background: #21262d; border: 1px solid #30363d; padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; margin: 3px 4px 0 0; color: #a5d6ff; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#14150f" />
+  <title>Arthropoda 3D Explorer</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./viewer.css" />
 
   <!-- Three.js Import Map -->
   <script type="importmap">
@@ -50,379 +20,47 @@
 </head>
 <body>
 
-  <header>
-    <h1>Arthropoda 3D Explorer</h1>
-    <div class="tabs" id="tabs"></div>
+  <header class="topbar">
+    <h1><span class="mark" aria-hidden="true"></span>Arthropoda <span class="thin">3D Explorer</span></h1>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Subphylum"></nav>
   </header>
 
   <main>
-    <div id="viewer-container">
-      <div id="status">Loading 3D specimen...</div>
-      <div id="tip"></div>
+    <section id="viewer-container" aria-label="3D specimen viewer">
+      <div id="status" role="status" aria-live="polite"><i class="dot" aria-hidden="true"></i><span id="status-text">Loading 3D specimen…</span></div>
+      <div id="tip" role="tooltip"></div>
       <div class="controls">
-        <label for="xray">X-Ray Shell Opacity:</label>
-        <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" />
-        <span id="xray-val">100%</span>
+        <label for="xray">X-ray</label>
+        <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" aria-describedby="xray-val" />
+        <output id="xray-val" for="xray">100%</output>
+        <button type="button" id="reset-view" title="Reset camera (R)">Reset view</button>
       </div>
-    </div>
+    </section>
 
-    <aside id="info-panel">
-      <h2 id="title">Hexapoda</h2>
-      <div class="card">
-        <h3>3D Model & Real Examples</h3>
+    <aside id="info-panel" aria-label="Biology notes">
+      <header class="panel-head">
+        <h2 id="title">Hexapoda</h2>
+        <p id="subtitle"></p>
+      </header>
+      <section class="card">
+        <h3>3D Model &amp; Real Examples</h3>
         <div id="examples"></div>
-      </div>
-      <div class="card">
-        <h3>Body Plan & Composition</h3>
+      </section>
+      <section class="card">
+        <h3>Body Plan &amp; Composition</h3>
         <p id="body-plan"></p>
-      </div>
-      <div class="card">
-        <h3>Respiratory System (How It Breathes)</h3>
+      </section>
+      <section class="card" id="card-respiration">
+        <h3>Respiratory System <span>How it breathes</span></h3>
         <p id="respiration"></p>
-      </div>
-      <div class="card">
-        <h3>Excretory System (Name & Structure)</h3>
+      </section>
+      <section class="card" id="card-excretion">
+        <h3>Excretory System <span>Name &amp; structure</span></h3>
         <p id="excretion"></p>
-      </div>
+      </section>
     </aside>
   </main>
 
-  <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { buildSpider } from './anatomy/chelicerata.js';
-    import { buildInsect } from './anatomy/hexapoda.js';
-    import { buildLobster } from './anatomy/crustacea.js';
-    import { buildCentipede } from './anatomy/myriapoda.js';
-
-    // Procedural anatomical models (see ./anatomy). Subphyla without an entry here (Trilobitomorpha)
-    // keep loading their .glb; the other .glb files stay as a fallback if a builder ever throws.
-    const BUILDERS = { hexapoda: buildInsect, chelicerata: buildSpider, crustacea: buildLobster, myriapoda: buildCentipede };
-
-    // 1. BIOLOGICAL DATA FOR ALL 5 SUBPHYLA
-    const SUBPHYLA = {
-      hexapoda: {
-        name: "Hexapoda (Insects)",
-        glb: "./hexapoda.glb",
-        examples: ["Beetles", "Butterflies", "Ants", "Bees", "Grasshoppers"],
-        body: "Divided into 3 tagmata: Head (1 pair of antennae, compound eyes), Thorax (3 pairs / 6 walking legs + usually 2 pairs of wings), and Abdomen. Exoskeleton is made of tough chitin + cross-linked proteins with a waxy waterproof epicuticle.",
-        respiration: "Tracheal system: air enters through lateral pores called spiracles and travels directly to tissues through branching chitin-lined tubes (tracheae and tracheoles).",
-        excretion: "Malpighian tubules: slender blind-ended epithelial tubes extending from the midgut-hindgut junction into the hemolymph; they absorb nitrogenous waste and convert it into dry uric acid."
-      },
-      chelicerata: {
-        name: "Chelicerata",
-        glb: "./chelicerata.glb", // Falls back to 3D placeholder until exported
-        examples: ["Spiders", "Scorpions", "Ticks", "Mites", "Horseshoe Crabs"],
-        body: "Divided into 2 tagmata: Cephalothorax (prosoma) and Abdomen (opisthosoma). No antennae; has chelicerae (fangs/pincers), pedipalps, and 4 pairs (8) of walking legs. Exoskeleton is composed of sclerotized chitin.",
-        respiration: "Book lungs (folded leaf-like hemolymph-filled lamellae inside an air chamber) and/or tracheae in terrestrial spiders/scorpions; book gills in marine horseshoe crabs.",
-        excretion: "Malpighian tubules (endodermal blind tubules filtering hemolymph into the gut) paired with Coxal glands (sac-like nephridial organs opening at the base of the legs) that excrete guanine/uric acid."
-      },
-      crustacea: {
-        name: "Crustacea",
-        glb: "./crustacea.glb",
-        examples: ["Crabs", "Lobsters", "Shrimp", "Barnacles", "Woodlice"],
-        body: "Typically has a Cephalothorax (often covered by a hard carapace) and Abdomen, with 2 pairs of antennae, mandibles, and biramous (two-branched) appendages. Exoskeleton is heavily calcified—chitin reinforced with calcium carbonate (CaCO₃).",
-        respiration: "Feathery gills (branchiae) attached to thoracic appendages or inside gill chambers, allowing gas exchange directly with water.",
-        excretion: "Antennal glands (Green glands) or Maxillary glands: paired tubular structures at the base of the antennae/maxillae consisting of an end sac, labyrinth, and bladder that excrete ammonia."
-      },
-      myriapoda: {
-        name: "Myriapoda",
-        glb: "./myriapoda.glb",
-        examples: ["Centipedes (Chilopoda)", "Millipedes (Diplopoda)"],
-        body: "Divided into 2 regions: a distinct Head (1 pair of antennae, mandibles, maxillae) and a long, multi-segmented Trunk with many leg pairs (1 pair/segment in centipedes; 2 pairs/diplosegment in millipedes). Made of flexible, non-waxy chitin (calcified in millipedes).",
-        respiration: "Tracheal system with paired spiracles along the trunk segments leading into branching air tubes.",
-        excretion: "Malpighian tubules: long, thin ectodermal/endodermal tubules bathed in hemolymph that empty uric acid or ammonia waste into the hindgut."
-      },
-      trilobitomorpha: {
-        name: "Trilobitomorpha (Extinct)",
-        glb: "./trilobitomorpha.glb",
-        examples: ["Trilobites (e.g., Elrathia, Phacops, Paradoxides)"],
-        body: "Flattened oval body divided longitudinally into 3 lobes (axial lobe + 2 pleural lobes) and transversely into Cephalon (head with 1 pair of antennae), segmented Thorax, and Pygidium (tail). Exoskeleton was chitin heavily mineralized with calcite (CaCO₃).",
-        respiration: "Gill branches (exopodites): delicate filamentous gill combs on the upper branch of their biramous legs used for aquatic respiration.",
-        excretion: "Inferred Nephridia / Coxal-type segmental glands located near the limb bases that filtered coelomic/hemolymph fluid into the surrounding seawater."
-      }
-    };
-
-    // 2. THREE.JS SCENE SETUP
-    const container = document.getElementById('viewer-container');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
-    camera.position.set(3, 2.5, 4);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    container.appendChild(renderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
-    dirLight.position.set(5, 8, 5);
-    scene.add(dirLight);
-    const backLight = new THREE.DirectionalLight(0x58a6ff, 0.8);
-    backLight.position.set(-5, -3, -5);
-    scene.add(backLight);
-
-    const loader = new GLTFLoader();
-    let currentGroup = new THREE.Group();
-    scene.add(currentGroup);
-
-    // 3. PROCEDURAL 3D STAND-INS (Used until you export the other 4 .glb files)
-    function createPlaceholder(key) {
-      const group = new THREE.Group();
-      const shellMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, metalness: 0.2, transparent: true });
-      const organMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x4c0519 });
-
-      const segments = key === 'myriapoda' ? 8 : key === 'trilobitomorpha' ? 5 : 2;
-      for (let i = 0; i < segments; i++) {
-        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), shellMat.clone());
-        seg.name = `Shell_Segment_${i}`;
-        seg.scale.set(key === 'trilobitomorpha' ? 1.5 : 1, 0.7, 1);
-        seg.position.z = (i - segments / 2) * 0.65;
-        group.add(seg);
-      }
-      // Internal digestive/excretory core so X-ray works on placeholders too
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, segments * 0.6, 16), organMat);
-      core.name = "Organ_Core";
-      core.rotation.x = Math.PI / 2;
-      group.add(core);
-      return group;
-    }
-
-
-    // 3b. PROCEDURAL ORGANS FOR THE BEETLE (Hexapoda): gut, heart, tracheae, Malpighian tubules, brain
-    function addHexapodOrgans(model, localBox) {
-      const size = localBox.getSize(new THREE.Vector3());
-      const ctr = localBox.getCenter(new THREE.Vector3());
-      // Body axis = longer of the two horizontal axes (glTF is Y-up); head direction from the head mesh
-      const a = size.x >= size.z ? 'x' : 'z';
-      const b = a === 'x' ? 'z' : 'x';
-      let head = null, body = null;
-      model.traverse((c) => {
-        if (/head/i.test(c.name) && c.isMesh && !head) head = c;
-        if (/body/i.test(c.name) && c.isMesh && !body) body = c;
-      });
-      const bodyBox = body ? new THREE.Box3().setFromObject(body) : localBox.clone();
-      const headBox = head ? new THREE.Box3().setFromObject(head) : null;
-      const bc = bodyBox.getCenter(new THREE.Vector3());
-      const bs = bodyBox.getSize(new THREE.Vector3());
-      const sign = headBox && headBox.getCenter(new THREE.Vector3())[a] < bc[a] ? -1 : 1;
-      const half = { a: Math.max(bs[a], size[a] * 0.6) / 2, b: bs[b] / 2, y: bs.y / 2 };
-      const R = Math.min(half.b, half.y); // organ thickness scale
-
-      // t: -1 (tail) .. +1 (head) along the body, u: sideways, v: up/down
-      const P = (t, u = 0, v = 0) => {
-        const p = new THREE.Vector3();
-        p[a] = bc[a] + sign * t * half.a;
-        p[b] = bc[b] + u * half.b;
-        p.y = bc.y + v * half.y;
-        return p;
-      };
-      const mat = (color, emissive = 0x000000, ei = 0) =>
-        new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: ei, roughness: 0.45 });
-      const add = (name, curvePts, radius, material, seg = 48) => {
-        const curve = new THREE.CatmullRomCurve3(curvePts);
-        const m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, radius, 8, false), material);
-        m.name = name; model.add(m); return m;
-      };
-
-      // Digestive tract: mouth -> foregut -> midgut -> hindgut
-      add('Organ_Gut', [P(0.95, 0, -0.05), P(0.55, 0, -0.1), P(0.1, 0, -0.15), P(-0.4, 0, -0.1), P(-0.9, 0, -0.05)], R * 0.16, mat(0x9bb53f));
-      // Dorsal vessel (heart)
-      add('Organ_Heart', [P(0.35, 0, 0.45), P(-0.1, 0, 0.5), P(-0.8, 0, 0.42)], R * 0.08, mat(0xd91f3a, 0x550010, 0.4));
-      // Brain in the head
-      const brain = new THREE.Mesh(new THREE.SphereGeometry(R * 0.2, 16, 12), mat(0xf2e6b8));
-      brain.name = 'Organ_Brain'; brain.position.copy(headBox ? headBox.getCenter(new THREE.Vector3()) : P(1.05, 0, 0.1)); model.add(brain);
-      // Tracheal system: a long trunk on each side, with a branch to each spiracle and one to the gut
-      const trachMat = mat(0x8fd3ff, 0x2a7fc0, 0.6);
-      for (const side of [1, -1]) {
-        add('Organ_Trachea_Trunk', [P(0.8, side * 0.62, 0.05), P(0.3, side * 0.68, 0.05), P(-0.3, side * 0.68, 0.05), P(-0.85, side * 0.6, 0.02)], R * 0.055, trachMat);
-        for (let i = 0; i < 6; i++) {
-          const t = 0.7 - i * 0.28;
-          add('Organ_Trachea_Branch', [P(t, side * 0.82, 0.08), P(t, side * 0.68, 0.05), P(t, side * 0.3, -0.08), P(t, 0, -0.12)], R * 0.022, trachMat, 16);
-        }
-      }
-      // Malpighian tubules: slim wavy tubes from the midgut-hindgut junction
-      const malpMat = mat(0xf2c94c);
-      for (let k = 0; k < 6; k++) {
-        const side = k % 2 ? 1 : -1, ph = k * 1.1;
-        const pts = [];
-        for (let i = 0; i <= 8; i++) {
-          const t = -0.55 + i * 0.1;
-          pts.push(P(t, side * (0.2 + 0.28 * Math.sin(i * 0.9 + ph) * 0.5 + 0.2), 0.15 * Math.cos(i * 1.2 + ph) - 0.2));
-        }
-        add('Organ_Malpighian_Tubule', pts, R * 0.018, malpMat, 40);
-      }
-    }
-
-    // 4. LOAD MODEL & CENTER IT
-    let loadId = 0;          // guards against a slow .glb finishing after the user switched tabs
-    let organMeshes = [];    // pickable internal organs of the current model
-
-    function clearModel() {
-      while (currentGroup.children.length > 0) {
-        const old = currentGroup.children[0];
-        currentGroup.remove(old);
-        old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-      }
-      organMeshes = [];
-      hoverOrgan(null);
-    }
-
-    function showModel(model, key, data, procedural) {
-      const box = new THREE.Box3().setFromObject(model);
-      const localBox = box.clone(); // model-space box, used to place organs
-      // The legacy beetle .glb was modeled without insides: add procedural organs so X-ray has something to show
-      if (!procedural && key === 'hexapoda') addHexapodOrgans(model, localBox);
-      const size = box.getSize(new THREE.Vector3()).length();
-      const center = box.getCenter(new THREE.Vector3());
-      model.position.sub(center);
-      const holder = new THREE.Group();   // scale the already-centered model about its centre
-      holder.add(model);
-      if (size > 0) holder.scale.setScalar((3.2 / size) * (model.userData.zoom ?? 1));  // builders may ask for a tighter framing
-
-      model.traverse((child) => {
-        if (child.isMesh && child.material) {
-          child.material = child.material.clone();
-          child.material.transparent = true;
-          if (child.name.startsWith('Organ_')) organMeshes.push(child);
-        }
-      });
-      currentGroup.add(holder);
-      xrayShown = xrayTarget = parseFloat(document.getElementById('xray').value);
-      applyOpacity(xrayShown);
-      document.getElementById('status').textContent = `${data.name} — drag to rotate, scroll to zoom, use the X-ray slider to see the organs`;
-    }
-
-    function loadSubphylum(key) {
-      const data = SUBPHYLA[key];
-      const myLoad = ++loadId;
-      document.getElementById('title').textContent = data.name;
-      document.getElementById('body-plan').textContent = data.body;
-      document.getElementById('respiration').textContent = data.respiration;
-      document.getElementById('excretion').textContent = data.excretion;
-      document.getElementById('examples').innerHTML = data.examples.map(e => `<span class="badge">${e}</span>`).join('');
-      clearModel();
-
-      const build = BUILDERS[key];
-      if (build) {
-        try {
-          showModel(build(), key, data, true);
-          return;
-        } catch (err) {
-          console.error(`Procedural ${key} model failed, falling back to ${data.glb}`, err);
-          clearModel();
-        }
-      }
-
-      document.getElementById('status').textContent = `Loading ${data.glb}...`;
-      loader.load(
-        data.glb,
-        (gltf) => { if (myLoad === loadId) showModel(gltf.scene, key, data, false); },
-        undefined,
-        () => {
-          if (myLoad !== loadId) return;
-          currentGroup.add(createPlaceholder(key));
-          currentGroup.traverse((c) => { if (c.isMesh && c.name.startsWith('Organ_')) organMeshes.push(c); });
-          xrayShown = xrayTarget = parseFloat(document.getElementById('xray').value);
-          applyOpacity(xrayShown);
-          document.getElementById('status').textContent = `Could not load ${data.glb} — showing a stand-in`;
-        }
-      );
-    }
-
-    // 5. X-RAY OPACITY SLIDER (eased so the shell fades smoothly instead of snapping)
-    let xrayTarget = 1, xrayShown = 1;
-    function applyOpacity(opacity) {
-      currentGroup.traverse((child) => {
-        if (child.isMesh && !child.name.startsWith('Organ_')) {
-          const mat = child.material;
-          const o = opacity * (mat.userData.baseOpacity ?? 1);   // wings etc. stay translucent at 100%
-          const transparent = o < 0.999;
-          mat.opacity = o;
-          mat.depthWrite = !transparent;
-          if (mat.transparent !== transparent) { mat.transparent = transparent; mat.needsUpdate = true; }
-        }
-      });
-    }
-    function applyXray(val) {
-      xrayTarget = parseFloat(val);
-      document.getElementById('xray-val').textContent = `${Math.round(xrayTarget * 100)}%`;
-    }
-    document.getElementById('xray').addEventListener('input', (e) => applyXray(e.target.value));
-
-    // 5b. ORGAN HOVER: highlight the organ under the cursor, name it, and light up its side-panel card
-    const raycaster = new THREE.Raycaster();
-    const ndc = new THREE.Vector2();
-    const tipEl = document.getElementById('tip');
-    const cardOf = { respiration: document.getElementById('respiration').parentElement, excretion: document.getElementById('excretion').parentElement };
-    let hovered = null;
-    function hoverOrgan(mesh, ev) {
-      if (hovered && hovered !== mesh) {
-        hovered.material.emissiveIntensity = hovered.material.userData.baseGlow ?? 0.35;
-        hovered.scale.setScalar(1);
-      }
-      Object.values(cardOf).forEach((c) => c.classList.remove('hl'));
-      hovered = mesh;
-      if (!mesh) { tipEl.style.display = 'none'; return; }
-      mesh.material.emissiveIntensity = 1.4;
-      const info = mesh.userData.info || { label: mesh.name.replace('Organ_', ''), note: '' };
-      cardOf[info.system]?.classList.add('hl');
-      tipEl.innerHTML = `<b>${info.label}</b>${info.note || ''}`;
-      tipEl.style.display = 'block';
-      tipEl.style.left = (ev.clientX + 14) + 'px';
-      tipEl.style.top = (ev.clientY + 14) + 'px';
-    }
-    renderer.domElement.addEventListener('pointermove', (ev) => {
-      if (ev.buttons || xrayShown > 0.6 || !organMeshes.length) { if (hovered) hoverOrgan(null); return; }
-      const r = renderer.domElement.getBoundingClientRect();
-      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
-      raycaster.setFromCamera(ndc, camera);
-      const hit = raycaster.intersectObjects(organMeshes, false)[0];
-      hoverOrgan(hit ? hit.object : null, ev);
-    });
-    renderer.domElement.addEventListener('pointerleave', () => hoverOrgan(null));
-
-    // 6. BUILD TOP TABS
-    const tabsEl = document.getElementById('tabs');
-    Object.keys(SUBPHYLA).forEach((key, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'tab' + (idx === 0 ? ' active' : '');
-      btn.textContent = key.charAt(0).toUpperCase() + key.slice(1);
-      btn.onclick = () => {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        btn.classList.add('active');
-        loadSubphylum(key);
-      };
-      tabsEl.appendChild(btn);
-    });
-
-    // Resize & Render Loop
-    window.addEventListener('resize', () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
-    });
-
-    let lastT = performance.now();
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-      if (Math.abs(xrayTarget - xrayShown) > 0.002) {
-        xrayShown += (xrayTarget - xrayShown) * (1 - Math.exp(-dt * 14));   // frame-rate independent ease (~0.2s)
-        applyOpacity(xrayShown);
-      } else if (xrayShown !== xrayTarget) { xrayShown = xrayTarget; applyOpacity(xrayShown); }
-      renderer.render(scene, camera);
-    }
-
-    window.__viewer = { THREE, scene, camera, controls, group: currentGroup }; // handy for debugging in the console
-    loadSubphylum('hexapoda');
-    animate();
-  </script>
+  <script type="module" src="./viewer.js"></script>
 </body>
 </html>
