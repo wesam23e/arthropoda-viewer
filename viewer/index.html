@@ -31,6 +31,10 @@
     .card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 14px; }
     .card h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: #79c0ff; margin-bottom: 6px; }
     .card p { font-size: 0.92rem; line-height: 1.5; color: #c9d1d9; }
+    #tip { position: fixed; z-index: 5; pointer-events: none; display: none; max-width: 260px; background: rgba(13,17,23,0.96); border: 1px solid #58a6ff; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; line-height: 1.35; color: #c9d1d9; }
+    #tip b { display: block; color: #79c0ff; font-size: 0.9rem; margin-bottom: 2px; }
+    .card { transition: border-color 0.2s, box-shadow 0.2s; }
+    .card.hl { border-color: #58a6ff; box-shadow: 0 0 0 1px #58a6ff, 0 0 14px rgba(88,166,255,0.35); }
     .badge { display: inline-block; background: #21262d; border: 1px solid #30363d; padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; margin: 3px 4px 0 0; color: #a5d6ff; }
   </style>
 
@@ -54,6 +58,7 @@
   <main>
     <div id="viewer-container">
       <div id="status">Loading 3D specimen...</div>
+      <div id="tip"></div>
       <div class="controls">
         <label for="xray">X-Ray Shell Opacity:</label>
         <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" />
@@ -86,6 +91,14 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { buildSpider } from './anatomy/chelicerata.js';
+    import { buildInsect } from './anatomy/hexapoda.js';
+    import { buildLobster } from './anatomy/crustacea.js';
+    import { buildCentipede } from './anatomy/myriapoda.js';
+
+    // Procedural anatomical models (see ./anatomy). Subphyla without an entry here (Trilobitomorpha)
+    // keep loading their .glb; the other .glb files stay as a fallback if a builder ever throws.
+    const BUILDERS = { hexapoda: buildInsect, chelicerata: buildSpider, crustacea: buildLobster, myriapoda: buildCentipede };
 
     // 1. BIOLOGICAL DATA FOR ALL 5 SUBPHYLA
     const SUBPHYLA = {
@@ -247,66 +260,132 @@
     }
 
     // 4. LOAD MODEL & CENTER IT
+    let loadId = 0;          // guards against a slow .glb finishing after the user switched tabs
+    let organMeshes = [];    // pickable internal organs of the current model
+
+    function clearModel() {
+      while (currentGroup.children.length > 0) {
+        const old = currentGroup.children[0];
+        currentGroup.remove(old);
+        old.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      }
+      organMeshes = [];
+      hoverOrgan(null);
+    }
+
+    function showModel(model, key, data, procedural) {
+      const box = new THREE.Box3().setFromObject(model);
+      const localBox = box.clone(); // model-space box, used to place organs
+      // The legacy beetle .glb was modeled without insides: add procedural organs so X-ray has something to show
+      if (!procedural && key === 'hexapoda') addHexapodOrgans(model, localBox);
+      const size = box.getSize(new THREE.Vector3()).length();
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.sub(center);
+      const holder = new THREE.Group();   // scale the already-centered model about its centre
+      holder.add(model);
+      if (size > 0) holder.scale.setScalar((3.2 / size) * (model.userData.zoom ?? 1));  // builders may ask for a tighter framing
+
+      model.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          child.material.transparent = true;
+          if (child.name.startsWith('Organ_')) organMeshes.push(child);
+        }
+      });
+      currentGroup.add(holder);
+      xrayShown = xrayTarget = parseFloat(document.getElementById('xray').value);
+      applyOpacity(xrayShown);
+      document.getElementById('status').textContent = `${data.name} — drag to rotate, scroll to zoom, use the X-ray slider to see the organs`;
+    }
+
     function loadSubphylum(key) {
       const data = SUBPHYLA[key];
+      const myLoad = ++loadId;
       document.getElementById('title').textContent = data.name;
       document.getElementById('body-plan').textContent = data.body;
       document.getElementById('respiration').textContent = data.respiration;
       document.getElementById('excretion').textContent = data.excretion;
       document.getElementById('examples').innerHTML = data.examples.map(e => `<span class="badge">${e}</span>`).join('');
+      clearModel();
 
-      // Clear previous model
-      while (currentGroup.children.length > 0) currentGroup.remove(currentGroup.children[0]);
+      const build = BUILDERS[key];
+      if (build) {
+        try {
+          showModel(build(), key, data, true);
+          return;
+        } catch (err) {
+          console.error(`Procedural ${key} model failed, falling back to ${data.glb}`, err);
+          clearModel();
+        }
+      }
+
       document.getElementById('status').textContent = `Loading ${data.glb}...`;
-
       loader.load(
         data.glb,
-        (gltf) => {
-          const model = gltf.scene;
-          // Auto-center and normalize size
-          const box = new THREE.Box3().setFromObject(model);
-          const localBox = box.clone(); // model-space box, used to place organs
-          // The beetle was modeled without insides: add procedural organs (before centering/scaling) so X-ray has something to show
-          if (key === 'hexapoda') addHexapodOrgans(model, localBox);
-          const size = box.getSize(new THREE.Vector3()).length();
-          const center = box.getCenter(new THREE.Vector3());
-          model.position.sub(center);
-          if (size > 0) model.scale.setScalar(3.2 / size);
-
-          model.traverse((child) => {
-            if (child.isMesh && child.material) {
-              child.material = child.material.clone();
-              child.material.transparent = true;
-            }
-          });
-          currentGroup.add(model);
-          applyXray(document.getElementById('xray').value);
-          document.getElementById('status').textContent = `${data.name} — drag to rotate, scroll to zoom, use the X-ray slider to see the organs`;
-        },
+        (gltf) => { if (myLoad === loadId) showModel(gltf.scene, key, data, false); },
         undefined,
         () => {
-          const fallback = createPlaceholder(key);
-          currentGroup.add(fallback);
-          applyXray(document.getElementById('xray').value);
+          if (myLoad !== loadId) return;
+          currentGroup.add(createPlaceholder(key));
+          currentGroup.traverse((c) => { if (c.isMesh && c.name.startsWith('Organ_')) organMeshes.push(c); });
+          xrayShown = xrayTarget = parseFloat(document.getElementById('xray').value);
+          applyOpacity(xrayShown);
           document.getElementById('status').textContent = `Could not load ${data.glb} — showing a stand-in`;
         }
       );
     }
 
-    // 5. X-RAY OPACITY SLIDER
-    function applyXray(val) {
-      const opacity = parseFloat(val);
-      document.getElementById('xray-val').textContent = `${Math.round(opacity * 100)}%`;
+    // 5. X-RAY OPACITY SLIDER (eased so the shell fades smoothly instead of snapping)
+    let xrayTarget = 1, xrayShown = 1;
+    function applyOpacity(opacity) {
       currentGroup.traverse((child) => {
         if (child.isMesh && !child.name.startsWith('Organ_')) {
-          child.material.opacity = opacity;
-          child.material.transparent = opacity < 0.999;
-          child.material.depthWrite = opacity > 0.5;
-          child.material.needsUpdate = true;
+          const mat = child.material;
+          const o = opacity * (mat.userData.baseOpacity ?? 1);   // wings etc. stay translucent at 100%
+          const transparent = o < 0.999;
+          mat.opacity = o;
+          mat.depthWrite = !transparent;
+          if (mat.transparent !== transparent) { mat.transparent = transparent; mat.needsUpdate = true; }
         }
       });
     }
+    function applyXray(val) {
+      xrayTarget = parseFloat(val);
+      document.getElementById('xray-val').textContent = `${Math.round(xrayTarget * 100)}%`;
+    }
     document.getElementById('xray').addEventListener('input', (e) => applyXray(e.target.value));
+
+    // 5b. ORGAN HOVER: highlight the organ under the cursor, name it, and light up its side-panel card
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const tipEl = document.getElementById('tip');
+    const cardOf = { respiration: document.getElementById('respiration').parentElement, excretion: document.getElementById('excretion').parentElement };
+    let hovered = null;
+    function hoverOrgan(mesh, ev) {
+      if (hovered && hovered !== mesh) {
+        hovered.material.emissiveIntensity = hovered.material.userData.baseGlow ?? 0.35;
+        hovered.scale.setScalar(1);
+      }
+      Object.values(cardOf).forEach((c) => c.classList.remove('hl'));
+      hovered = mesh;
+      if (!mesh) { tipEl.style.display = 'none'; return; }
+      mesh.material.emissiveIntensity = 1.4;
+      const info = mesh.userData.info || { label: mesh.name.replace('Organ_', ''), note: '' };
+      cardOf[info.system]?.classList.add('hl');
+      tipEl.innerHTML = `<b>${info.label}</b>${info.note || ''}`;
+      tipEl.style.display = 'block';
+      tipEl.style.left = (ev.clientX + 14) + 'px';
+      tipEl.style.top = (ev.clientY + 14) + 'px';
+    }
+    renderer.domElement.addEventListener('pointermove', (ev) => {
+      if (ev.buttons || xrayShown > 0.6 || !organMeshes.length) { if (hovered) hoverOrgan(null); return; }
+      const r = renderer.domElement.getBoundingClientRect();
+      ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycaster.intersectObjects(organMeshes, false)[0];
+      hoverOrgan(hit ? hit.object : null, ev);
+    });
+    renderer.domElement.addEventListener('pointerleave', () => hoverOrgan(null));
 
     // 6. BUILD TOP TABS
     const tabsEl = document.getElementById('tabs');
@@ -329,12 +408,19 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     });
 
+    let lastT = performance.now();
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
+      const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+      if (Math.abs(xrayTarget - xrayShown) > 0.002) {
+        xrayShown += (xrayTarget - xrayShown) * (1 - Math.exp(-dt * 14));   // frame-rate independent ease (~0.2s)
+        applyOpacity(xrayShown);
+      } else if (xrayShown !== xrayTarget) { xrayShown = xrayTarget; applyOpacity(xrayShown); }
       renderer.render(scene, camera);
     }
 
+    window.__viewer = { THREE, scene, camera, controls, group: currentGroup }; // handy for debugging in the console
     loadSubphylum('hexapoda');
     animate();
   </script>
