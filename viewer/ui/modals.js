@@ -1,6 +1,7 @@
 // Compare Subphyla table + Quiz / Interactive Guide (both native <dialog>s).
 import { SUBPHYLA, COMPARE_ROWS } from '../data/subphyla.js';
 import { QUIZ } from '../data/quiz.js';
+import { t } from './i18n.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shortName = (k) => SUBPHYLA[k].name.split(' (')[0];
@@ -63,22 +64,22 @@ export function initQuiz(dlg, select, count = 8) {
     });
     const ok = j === q.a, last = i === qs.length - 1;
     body.querySelector('#quiz-feedback').innerHTML = `
-      <div class="quiz-exp"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${esc(q.e)}</div>
+      <div class="quiz-exp"><b>${t(ok ? 'Correct.' : 'Not quite.')}</b> ${esc(q.e)}</div>
       <div class="quiz-actions">
-        <button type="button" class="btn ghost" data-show="${q.key}">Show ${esc(shortName(q.key))} in 3D</button>
-        <button type="button" class="btn primary" data-next>${last ? 'See score' : 'Next question'}</button>
+        <button type="button" class="btn ghost" data-show="${q.key}">${t('Show in 3D')} · ${esc(shortName(q.key))}</button>
+        <button type="button" class="btn primary" data-next>${t(last ? 'See score' : 'Next question')}</button>
       </div>`;
     body.querySelector('[data-next]').focus();
   }
   function score() {
     const right = answers.filter((a, k) => a === qs[k].a).length;
-    prog.textContent = 'Done';
-    const msg = right === qs.length ? 'Perfect run. You know your arthropods.' : right >= qs.length * 0.6 ? 'Nice work! Review the misses below.' : 'Explore the 3D models and X-ray views, then try again.';
+    prog.textContent = t('Done');
+    const msg = t(right === qs.length ? 'Perfect run. You know your arthropods.' : right >= qs.length * 0.6 ? 'Nice work! Review the misses below.' : 'Explore the 3D models and X-ray views, then try again.');
     body.innerHTML = `
       <div class="quiz-bar"><i style="width:100%"></i></div>
       <div class="quiz-score"><div class="big">${right}/${qs.length}</div><p>${msg}</p></div>
       <ul class="quiz-review">${qs.map((q, k) => `<li class="${answers[k] === q.a ? '' : 'miss'}">${esc(q.q)} <b>${esc(q.o[q.a])}</b></li>`).join('')}</ul>
-      <div class="quiz-actions"><button type="button" class="btn ghost" data-close>Close</button><button type="button" class="btn primary" data-restart>New round</button></div>`;
+      <div class="quiz-actions"><button type="button" class="btn ghost" data-close>${t('Close')}</button><button type="button" class="btn primary" data-restart>${t('New round')}</button></div>`;
   }
   body.addEventListener('click', (e) => {
     const opt = e.target.closest('.quiz-opt');

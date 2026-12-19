@@ -7,11 +7,46 @@ import { buildLobster } from './anatomy/crustacea.js';
 import { buildCentipede } from './anatomy/myriapoda.js';
 import { prepareTrilobite } from './anatomy/trilobitomorpha.js';
 import { addHexapodOrgans } from './anatomy/legacy.js';
-import { SUBPHYLA, SYSTEMS } from './data/subphyla.js';
+import { buildMillipede } from './anatomy/millipede.js';
+import { buildHorseshoeCrab } from './anatomy/horseshoe.js';
+import { SUBPHYLA, SYSTEMS, COMPARE_ROWS } from './data/subphyla.js';
 import { ORGANS, REGIONS, infoKey } from './data/anatomy-info.js';
 import { respDiagram } from './ui/diagrams.js';
 import { PinLayer } from './ui/pins.js';
 import { initCompare, initQuiz } from './ui/modals.js';
+import { initGuide } from './ui/guide.js';
+import { isAr, t, setDict, translateDOM, toggleLang } from './ui/i18n.js';
+import { QUIZ } from './data/quiz.js';
+import { TOURS } from './data/tours.js';
+
+// ---------------------------------------------------------------- language (Arabic data loads only when chosen)
+if (isAr) {
+  const [ar, arA] = await Promise.all([import('./data/ar.js'), import('./data/ar-anatomy.js')]);
+  setDict(ar.UI);
+  for (const [k, v] of Object.entries(ar.SYSTEMS)) if (SYSTEMS[k]) SYSTEMS[k].label = v;
+  COMPARE_ROWS.forEach((row) => { if (ar.COMPARE_ROWS[row[0]]) row[1] = ar.COMPARE_ROWS[row[0]]; });
+  for (const [k, a] of Object.entries(ar.SUBPHYLA)) {
+    const d = SUBPHYLA[k];
+    Object.assign(d, { name: a.name, sub: a.sub, taxon: a.taxon, species: a.species, tagmata: a.tagmata, body: a.body, respiration: a.respiration, excretion: a.excretion, compare: a.compare });
+    d.exampleLabels = a.examples;
+    Object.assign(d.exampleFacts, a.exampleFacts);
+    d.pins.forEach((p, i) => { if (a.pins[i]) p.label = a.pins[i]; });
+    for (const [v, labels] of Object.entries(a.variantPins || {})) d.variantPins?.[v]?.forEach((p, i) => { if (labels[i]) p.label = labels[i]; });
+  }
+  ar.QUIZ.forEach((q, i) => { if (QUIZ[i]) Object.assign(QUIZ[i], q); });
+  for (const [k, steps] of Object.entries(ar.TOURS)) steps.forEach(([title, text], i) => { if (TOURS[k]?.[i]) Object.assign(TOURS[k][i], { t: title, text }); });
+  const merge = (dst, src) => {
+    for (const [k, parts] of Object.entries(src)) for (const [key, [label, what, how, links, role]] of Object.entries(parts)) {
+      dst[k] ||= {};
+      dst[k][key] = { ...(dst[k][key] || {}), label, what, how, links, role };
+    }
+  };
+  merge(ORGANS, arA.ORGANS);
+  merge(REGIONS, arA.REGIONS);
+}
+translateDOM();
+document.getElementById('lang-btn').textContent = isAr ? 'English' : 'العربية';
+document.getElementById('lang-btn').addEventListener('click', toggleLang);
 
 // Where each model comes from (see ./anatomy):
 //  - BUILDERS: fully procedural animals with internal organs.
@@ -19,6 +54,8 @@ import { initCompare, initQuiz } from './ui/modals.js';
 //  - anything else (or a builder that throws) loads its .glb as-is; if that fails too, a stand-in is shown.
 const BUILDERS = { hexapoda: buildInsect, chelicerata: buildSpider, crustacea: buildLobster, myriapoda: buildCentipede };
 const PREPARE = { trilobitomorpha: prepareTrilobite };
+// Extra animals reached from the example chips (see SUBPHYLA[key].variants); deep link: #chelicerata+limulus
+const VARIANT_BUILDERS = { millipede: buildMillipede, limulus: buildHorseshoeCrab };
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -91,12 +128,20 @@ scene.add(currentGroup);
 const pins = new PinLayer($('pin-lines'), $('pins'));
 
 // Smooth camera moves (tab switch / "Reset view"); any user drag cancels them
-const camGoal = { pos: null, active: false };
+const camGoal = { pos: null, target: new THREE.Vector3(), active: false };
 controls.addEventListener('start', () => { camGoal.active = false; });
-function flyTo(view, instant = false) {
-  camGoal.pos = new THREE.Vector3(...view);
+function flyTo(view, instant = false, target = null) {
+  camGoal.pos = view.isVector3 ? view.clone() : new THREE.Vector3(...view);
+  camGoal.target = target ? target.clone() : new THREE.Vector3();
   camGoal.active = !instant;
-  if (instant) { camera.position.copy(camGoal.pos); controls.target.set(0, 0, 0); }
+  if (instant) { camera.position.copy(camGoal.pos); controls.target.copy(camGoal.target); }
+}
+/** Turn the camera toward a part: orbit target moves to the part, viewing direction follows the model's default view. */
+function aimAt(mesh) {
+  const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3());
+  const dir = new THREE.Vector3(...currentView()).normalize();
+  const dist = isOrgan(mesh) ? 4.2 : 4.6;
+  flyTo(c.clone().multiplyScalar(0.7).addScaledVector(dir, dist), false, c.multiplyScalar(0.7));
 }
 
 // 3. STAND-IN MODEL (only if both a builder and its .glb fail)
@@ -122,6 +167,8 @@ function createPlaceholder(key) {
 // 4. LOAD MODEL & CENTER IT
 let loadId = 0;            // guards against a slow .glb finishing after the user switched tabs
 let currentKey = null;
+let currentVariant = null;  // null = the subphylum's main model
+let pendingFact = null;     // example chip whose fact note should stay open after a model switch
 let organMeshes = [];      // pickable internal organs of the current model
 let shellMeshes = [];      // pickable exoskeleton regions (bristle instances excluded)
 let ready = false;         // a model is on screen
@@ -158,11 +205,11 @@ function frameBox(model) {
 
 const isOrgan = (o) => o.name.startsWith('Organ_');
 
-function showModel(model, key, data, legacyGlb) {
+function showModel(model, key, data, legacyGlb, pinSpecs = data.pins) {
   const box = frameBox(model);
   // The legacy beetle .glb was modeled without insides: add procedural organs so X-ray has something to show
   if (legacyGlb && key === 'hexapoda') addHexapodOrgans(model, box.clone());
-  pins.build(model, data.pins);                       // anchors are parented to the model, so they follow centring/scaling
+  pins.build(model, pinSpecs);                       // anchors are parented to the model, so they follow centring/scaling
   const size = box.getSize(new THREE.Vector3()).length();
   const center = box.getCenter(new THREE.Vector3());
   model.position.sub(center);
@@ -187,6 +234,30 @@ function showModel(model, key, data, legacyGlb) {
   ready = true;
   setStatus(null);
   flyTo(model.userData.view ?? DEFAULT_VIEW);
+  if (pendingPart) { focusPart(pendingPart); pendingPart = null; }
+  document.dispatchEvent(new CustomEvent('arthro:model', { detail: { key } }));
+}
+
+// ---------------------------------------------------------------- deep links: #subphylum/Part
+let pendingPart = null;
+/** Mesh for a part key (organ or region, e.g. "Tracheae", "BookLung", "Shell_Head"), case-insensitive. */
+function findPart(part) {
+  const want = part.toLowerCase();
+  return [...organMeshes, ...shellMeshes].find((m) => infoKey(m.name).toLowerCase() === want) || null;
+}
+/** Lock the inspector on a part, switching to X-ray and showing its layer when it is an organ. */
+function focusPart(part) {
+  const m = typeof part === 'string' ? findPart(part) : part;
+  if (!m) return null;
+  if (isOrgan(m)) { if (xrayTarget > XRAY_PICK_MAX) setXray(XRAY_ON); setLayer(describe(m).system, true); }
+  else setLayer('exoskeleton', true);
+  setLocked(m);
+  return m;
+}
+function writeHash() {
+  if (!currentKey) return;
+  const h = `#${currentKey}${currentVariant ? '+' + currentVariant : ''}${locked ? '/' + infoKey(locked.name) : ''}`;
+  if (location.hash !== h) history.replaceState(null, '', h);
 }
 
 function placeFloor(root) {
@@ -202,8 +273,8 @@ function setStatus(text, loading = false) {
   if (text == null) {                                // ready: contextual hint
     const data = SUBPHYLA[currentKey];
     const hint = organMeshes.length && xrayTarget <= XRAY_PICK_MAX
-      ? 'hover an organ to inspect it, click to lock'
-      : 'hover a region to inspect · lower X-ray to see inside';
+      ? t('hover an organ to inspect it, click to lock')
+      : t('hover a region to inspect · lower X-ray to see inside');
     text = `${data.name.split(' (')[0]} · ${hint}`;
   }
   $('status-text').textContent = text;
@@ -220,14 +291,19 @@ function fillPanel(data) {
   $('resp-diagram').innerHTML = respDiagram(data.respType);
   $('excretion').textContent = data.excretion;
   $('example-note').textContent = '';
+  const shownChip = currentVariant ? Object.keys(data.variants || {}).find((c) => data.variants[c] === currentVariant) : data.model;
   $('examples').replaceChildren(...data.examples.map((e) => {
+    const variant = data.variants?.[e] ?? null, has3d = e === data.model || !!variant;
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';
     b.setAttribute('role', 'listitem');
     b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = (e === data.model ? '<i class="model-dot" title="Shown in 3D"></i>' : '') + esc(e);
+    b.innerHTML = (e === shownChip ? `<i class="model-dot" title="${esc(t('Shown in 3D'))}"></i>` : '') + esc(data.exampleLabels?.[e] ?? e) + (has3d && e !== shownChip ? '<span class="chip-3d">3D</span>' : '');
+    if (has3d) b.classList.add('has3d');
+    if (e === pendingFact) { b.setAttribute('aria-pressed', 'true'); $('example-note').textContent = data.exampleFacts?.[e] ?? ''; }
     b.addEventListener('click', () => {
+      if (has3d && e !== shownChip) { pendingFact = e; selectTab(currentKey, false, variant); return; }   // load that animal in 3D
       const on = b.getAttribute('aria-pressed') !== 'true';
       $('examples').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', String(on));
@@ -260,20 +336,22 @@ function fillOrganList() {
     li.appendChild(b);
     return li;
   }));
-  if (!seen.size) $('organ-list').innerHTML = '<li class="hint">This model has no separate organ meshes.</li>';
+  if (!seen.size) $('organ-list').innerHTML = `<li class="hint">${esc(t('This model has no separate organ meshes.'))}</li>`;
 }
 
-async function loadSubphylum(key) {
+async function loadSubphylum(key, variant = null) {
   const data = SUBPHYLA[key];
   const myLoad = ++loadId;
   currentKey = key;
+  currentVariant = variant && VARIANT_BUILDERS[variant] ? variant : null;
   fillPanel(data);
+  pendingFact = null;
   clearModel();
-  setStatus(`Loading ${data.name}…`, true);
+  setStatus(`${t('Loading')} ${data.name}…`, true);
 
   let model = null, legacyGlb = false;
   try {
-    const build = BUILDERS[key];
+    const build = currentVariant ? VARIANT_BUILDERS[currentVariant] : BUILDERS[key];
     if (build) {
       try { model = build(); }
       catch (err) { console.error(`Procedural ${key} model failed, falling back to ${data.glb}`, err); }
@@ -285,7 +363,7 @@ async function loadSubphylum(key) {
       legacyGlb = !PREPARE[key];
     }
     if (myLoad !== loadId) { disposeTree(model); return; }
-    showModel(model, key, data, legacyGlb);
+    showModel(model, key, data, legacyGlb, currentVariant ? data.variantPins?.[currentVariant] : data.pins);
   } catch (err) {
     if (myLoad !== loadId) return;
     console.error(`Could not load ${key}`, err);
@@ -365,8 +443,8 @@ function applyLayers() {
 function buildLayersMenu() {
   const row = (sys, label, color) => `<label class="layer-row"><input type="checkbox" data-sys="${sys}" ${layerState[sys] ? 'checked' : ''}/>${esc(label)}<i class="sys-dot" style="color:${color}"></i></label>`;
   const systems = presentSystems();
-  layersMenu.innerHTML = `<h5>Outer</h5>${row('exoskeleton', 'Exoskeleton & appendages', SYSTEMS.exoskeleton.color)}
-    <h5>Internal organs</h5>${systems.length ? systems.map((s) => row(s, (SYSTEMS[s] || SYSTEMS.other).label, (SYSTEMS[s] || SYSTEMS.other).color)).join('') : '<span class="layer-row disabled">No organ meshes in this model</span>'}`;
+  layersMenu.innerHTML = `<h5>${t('Outer')}</h5>${row('exoskeleton', t('Exoskeleton & appendages'), SYSTEMS.exoskeleton.color)}
+    <h5>${t('Internal organs')}</h5>${systems.length ? systems.map((s) => row(s, (SYSTEMS[s] || SYSTEMS.other).label, (SYSTEMS[s] || SYSTEMS.other).color)).join('') : `<span class="layer-row disabled">${t('No organ meshes in this model')}</span>`}`;
 }
 layersMenu.addEventListener('change', (e) => { const cb = e.target.closest('input[data-sys]'); if (cb) setLayer(cb.dataset.sys, cb.checked); });
 layersBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleLayers(layersMenu.hidden); });
@@ -404,16 +482,18 @@ function syncGlow() {
   [...organMeshes, ...shellMeshes].forEach((m) => glow(m, m === hovered || m === locked));
 }
 
+let gameMode = false;
 function setHover(mesh, ev) {
   if (mesh !== hovered) {
     hovered = mesh;
     syncGlow();
-    if (!locked) { showInspector(mesh); highlightCard(mesh); }
+    if (!locked && !gameMode) { showInspector(mesh); highlightCard(mesh); }
   }
   renderer.domElement.classList.toggle('pointing', !!mesh);
   if (!mesh) { tipEl.style.display = 'none'; return; }
   const info = describe(mesh), sys = SYSTEMS[info.system] || SYSTEMS.other;
-  tipEl.innerHTML = `<b>${esc(info.label)}</b><span class="sys" style="color:${sys.color}"><i></i>${esc(sys.label)}</span>${locked ? '' : '<span class="tip-hint">Click to lock the inspector card</span>'}`;
+  if (gameMode) { tipEl.style.display = 'none'; return; }   // no names during "Find the organ"
+  tipEl.innerHTML = `<b>${esc(info.label)}</b><span class="sys" style="color:${sys.color}"><i></i>${esc(sys.label)}</span>${locked ? '' : `<span class="tip-hint">${t('Click to lock the inspector card')}</span>`}`;
   tipEl.style.borderLeftColor = sys.color;
   tipEl.style.display = 'block';
   if (ev) {
@@ -427,6 +507,7 @@ function setHover(mesh, ev) {
 }
 function setLocked(mesh) {
   locked = mesh;
+  if (ready) writeHash();
   insp.classList.toggle('locked', !!mesh);
   $('insp-lock').setAttribute('aria-pressed', String(!!mesh));
   syncGlow();
@@ -441,14 +522,14 @@ function showInspector(mesh) {
   shownMesh = mesh;
   const info = describe(mesh), sys = SYSTEMS[info.system] || SYSTEMS.other;
   insp.classList.add('has-item');
-  $('insp-sys').innerHTML = `<i class="sys-dot" style="color:${sys.color}"></i>${esc(sys.label)} · ${info.kind === 'organ' ? 'Organ' : 'Region'}`;
+  $('insp-sys').innerHTML = `<i class="sys-dot" style="color:${sys.color}"></i>${esc(sys.label)} · ${t(info.kind === 'organ' ? 'Organ' : 'Region')}`;
   $('insp-sys').style.color = sys.color;
   $('insp-title').textContent = info.label;
   $('insp-empty').hidden = true;
   $('insp-content').hidden = false;
   const name = SUBPHYLA[currentKey].name.split(' (')[0];
   $('insp-what').textContent = info.what || (info.note ? `${info.note}.` : `Part of the ${name} ${info.kind === 'organ' ? 'internal anatomy' : 'exoskeleton'}.`);
-  $('insp-how').replaceChildren(...(info.how?.length ? info.how : [info.note || 'See the panel cards for how this system works.']).map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+  $('insp-how').replaceChildren(...(info.how?.length ? info.how : [info.note || t('See the panel cards for how this system works.')]).map((s) => Object.assign(document.createElement('li'), { textContent: s })));
   $('insp-links').textContent = info.links || '—';
   $('insp-role').textContent = info.role || '—';
   $('insp-note').hidden = !info.inferred;
@@ -457,8 +538,8 @@ function showInspector(mesh) {
 function resetInspector() {
   shownMesh = null;
   insp.classList.remove('has-item');
-  $('insp-sys').textContent = 'Inspector'; $('insp-sys').style.color = '';
-  $('insp-title').textContent = 'Hover the specimen';
+  $('insp-sys').textContent = t('Inspector'); $('insp-sys').style.color = '';
+  $('insp-title').textContent = t('Hover the specimen');
   $('insp-empty').hidden = false;
   $('insp-content').hidden = true;
 }
@@ -516,6 +597,7 @@ renderer.domElement.addEventListener('pointerup', (ev) => {
   downAt = null;
   if (moved > 5 || !quick) return;
   const hit = pickAt(ev.clientX, ev.clientY);
+  if (gameMode) { guide.onClick(hit); return; }
   if (ev.pointerType === 'touch') setHover(hit, ev);
   setLocked(hit && hit !== locked ? hit : null);
 });
@@ -561,7 +643,7 @@ const tabBtns = keys.map((key) => {
   tabsEl.appendChild(btn);
   return btn;
 });
-function selectTab(key, focus = false) {
+function selectTab(key, focus = false, variant = null) {
   tabBtns.forEach((b, i) => {
     const on = keys[i] === key;
     b.setAttribute('aria-selected', on);
@@ -569,10 +651,15 @@ function selectTab(key, focus = false) {
     if (on && focus) b.focus();
     if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
-  if (key === currentKey) return;
-  history.replaceState(null, '', `#${key}`);
+  if (key === currentKey && variant === currentVariant) return;
+  history.replaceState(null, '', `#${key}${variant ? '+' + variant : ''}`);
   resetInspector();
-  loadSubphylum(key);
+  loadSubphylum(key, variant);
+}
+function parseHash() {
+  const [kv, part] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const [k, variant = null] = (kv || '').split('+');
+  return { k, variant, part };
 }
 tabsEl.addEventListener('keydown', (e) => {
   const i = keys.indexOf(currentKey);
@@ -581,11 +668,61 @@ tabsEl.addEventListener('keydown', (e) => {
   e.preventDefault();
   selectTab(keys[next], true);
 });
-window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (keys.includes(k)) selectTab(k); });
+window.addEventListener('hashchange', () => {
+  const { k, variant, part } = parseHash();
+  if (!keys.includes(k)) return;
+  if (k !== currentKey || variant !== currentVariant) { pendingPart = part || null; selectTab(k, false, variant); }
+  else if (part && ready) focusPart(part);
+});
 
 // Modals
 $('compare-btn').addEventListener('click', initCompare($('compare-modal'), () => currentKey, (k) => selectTab(k)));
 $('quiz-btn').addEventListener('click', initQuiz($('quiz-modal'), (k) => selectTab(k)));
+
+// Guided tour + "Find the organ" game
+function uniqueOrgans() {
+  const seen = new Map();
+  organMeshes.forEach((m) => { const k = infoKey(m.name); if (!seen.has(k)) seen.set(k, { key: k, label: describe(m).label, mesh: m }); });
+  return [...seen.values()];
+}
+const guide = initGuide({
+  key: () => (currentVariant ? `${currentKey}+${currentVariant}` : currentKey),
+  organs: uniqueOrgans,
+  setXray,
+  focus: (part, fly) => { const m = focusPart(part); if (m && fly) aimAt(m); return m; },
+  lock: (m) => setLocked(m),
+  unlock: () => setLocked(null),
+  home: () => flyTo(currentView()),
+  keyOf: (m) => {
+    const k = infoKey(m.name);
+    return k.replace(/_(L|R)$/, '');
+  },
+  labelOf: (m) => describe(m).label,
+  flash(m, ok) {
+    const mat = m.material;
+    if (!mat?.emissive) return;
+    const hex = mat.emissive.getHex(), ei = mat.emissiveIntensity;
+    mat.emissive.setHex(ok ? 0x3ddc84 : 0xff4d5e); mat.emissiveIntensity = 1.4;
+    setTimeout(() => { mat.emissive.setHex(hex); mat.emissiveIntensity = ei; syncGlow(); }, 650);
+  },
+  setGameMode(on) {
+    gameMode = on;
+    container.classList.toggle('game-on', on);
+    if (on) { setLabels(pins.visible); setHover(null); }
+  },
+  tr: (step) => step,
+}, $('banner'));
+$('tour-btn').addEventListener('click', () => guide.startTour());
+document.addEventListener('arthro:model', () => {   // tours exist for the five main models only
+  const has = !!TOURS[currentVariant ? `${currentKey}+${currentVariant}` : currentKey];
+  $('tour-btn').disabled = !has;
+  $('tour-btn').title = has ? '' : t('No guided tour for this animal yet');
+});
+$('game-btn').addEventListener('click', () => guide.startGame());
+$('insp-link').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); $('insp-link').classList.add('copied'); setTimeout(() => $('insp-link').classList.remove('copied'), 1200); }
+  catch { prompt('Copy this link:', location.href); }
+});
 
 // Resize & render loop
 let vw = 1, vh = 1;
@@ -611,7 +748,7 @@ function animate() {
   if (camGoal.active) {
     const k = 1 - Math.exp(-dt * 6);
     camera.position.lerp(camGoal.pos, k);
-    controls.target.lerp(ORIGIN, k);
+    controls.target.lerp(camGoal.target, k);
     if (camera.position.distanceTo(camGoal.pos) < 0.01) camGoal.active = false;
   }
   controls.update();
@@ -624,6 +761,7 @@ function animate() {
   pins.update(camera, vw, vh, ORIGIN, xrayShown, XRAY_PICK_MAX, inspectorRect());
 }
 
-const initial = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0];
-selectTab(initial);
+const startHash = parseHash();
+pendingPart = keys.includes(startHash.k) ? startHash.part || null : null;
+selectTab(keys.includes(startHash.k) ? startHash.k : keys[0], false, keys.includes(startHash.k) ? startHash.variant : null);
 animate();

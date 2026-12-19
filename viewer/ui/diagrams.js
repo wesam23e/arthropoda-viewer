@@ -1,7 +1,8 @@
 // Small inline SVG schematics for the Respiratory card (one per breathing strategy).
+import { t } from './i18n.js';
 const AIR = '#7cc8ff', TISSUE = '#f0566b', SHELL = 'rgba(242,244,246,0.55)', AMBER = '#e5b96b', MUTED = '#8d98a6';
 const txt = (x, y, s, anchor = 'middle', fill = MUTED) =>
-  `<text x="${x}" y="${y}" fill="${fill}" stroke="none" font-size="9" font-weight="600" text-anchor="${anchor}" font-family="inherit">${s}</text>`;
+  `<text x="${x}" y="${y}" fill="${fill}" stroke="none" font-size="9" font-weight="600" text-anchor="${anchor}" font-family="inherit">${t(s)}</text>`;
 
 function trachea() {
   const spir = [70, 120, 170, 220];
@@ -74,5 +75,5 @@ const CAPTIONS = {
 };
 export function respDiagram(type) {
   const f = DIAGRAMS[type];
-  return f ? `${f()}<figcaption>${CAPTIONS[type]}</figcaption>` : '';
+  return f ? `${f()}<figcaption>${t(CAPTIONS[type])}</figcaption>` : '';
 }
