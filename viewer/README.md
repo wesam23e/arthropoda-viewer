@@ -31,3 +31,11 @@ The 🔗 button on the inspector card copies the link for whatever is locked.
   Arabic in `ar.js` and `ar-anatomy.js`
 - `ui/`: label pins, modals, guided tour + "Find the organ" game, diagrams, language switch
 - `vendor/three/`: the Three.js files the viewer needs (r160), so it works without a CDN
+
+## Extra features (round 4)
+
+- `ui/extras.js`: Index (all animals + full fact card), flow animations, explode view, size & life-cycle card, explorer badges, printable worksheet. It only talks to the viewer through the small API built at the end of `viewer.js`, wrapped in try/catch so the core viewer still works if it fails.
+- `ui/compare3d.js`: 3D side-by-side compare (its own renderers, created on open and disposed on close).
+- `data/animals.js`: per-animal facts (size, habitat, diet, fun fact, life-cycle stages) in English and Arabic, plus badge and flow definitions.
+- `thumbs/`: Index pictures (480×320 JPEG), captured from the viewer.
+- Models in `models/` are meshopt-compressed: after rebuilding one, run `sh tools/compress.sh`, then `python tools/stamp.py`.

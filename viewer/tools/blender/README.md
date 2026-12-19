@@ -13,4 +13,4 @@ Rules every model follows (the viewer depends on them):
 - the root empty carries `view` (camera position) and `zoom` custom properties.
 
 After rebuilding, list the file in `data/models.js`, add text for any new part to `data/anatomy-info.js`
-(+ `data/ar-anatomy.js` for Arabic), then run `python tools/stamp.py`.
+(+ `data/ar-anatomy.js` for Arabic), then run `sh tools/compress.sh` (about 3x smaller files) and `python tools/stamp.py`.

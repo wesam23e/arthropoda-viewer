@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { buildSpider } from './anatomy/chelicerata.js';
 import { buildInsect } from './anatomy/hexapoda.js';
 import { buildLobster } from './anatomy/crustacea.js';
@@ -19,6 +20,7 @@ import { isAr, t, setDict, translateDOM, toggleLang } from './ui/i18n.js';
 import { QUIZ } from './data/quiz.js';
 import { TOURS } from './data/tours.js';
 import { GLB_MODELS } from './data/models.js';
+import { initExtras } from './ui/extras.js';
 
 // ---------------------------------------------------------------- language (Arabic data loads only when chosen)
 if (isAr) {
@@ -125,7 +127,7 @@ const floor = new THREE.Mesh(
 floor.renderOrder = -1;
 scene.add(floor);
 
-const gltfLoader = new GLTFLoader();
+const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);   // Blender models are meshopt-compressed (tools/compress.sh)
 const currentGroup = new THREE.Group();
 scene.add(currentGroup);
 const pins = new PinLayer($('pin-lines'), $('pins'));
@@ -352,6 +354,17 @@ function fromBlender(scene) {
     if (isOrgan(o) && m.userData.baseGlow === undefined) { m.userData.baseGlow = 0.35; m.emissiveIntensity = 0.35; }
   });
   return scene;
+}
+
+/** Build a fresh copy of any animal's model (used by the 3D compare view). Same sources and fallbacks as loadSubphylum. */
+async function makeModel(key, variant = null) {
+  const v = isVariant(variant) ? variant : null;
+  const url = GLB_MODELS[v || key];
+  if (url) { try { return fromBlender((await gltfLoader.loadAsync(url)).scene); } catch (err) { console.error(err); } }
+  const build = v ? VARIANT_BUILDERS[v] : BUILDERS[key];
+  if (build) return build();
+  const g = await gltfLoader.loadAsync(SUBPHYLA[key].glb);
+  return PREPARE[key] ? PREPARE[key](g.scene) : g.scene;
 }
 
 async function loadSubphylum(key, variant = null) {
@@ -701,7 +714,8 @@ window.addEventListener('hashchange', () => {
 
 // Modals
 $('compare-btn').addEventListener('click', initCompare($('compare-modal'), () => currentKey, (k) => selectTab(k)));
-$('quiz-btn').addEventListener('click', initQuiz($('quiz-modal'), (k) => selectTab(k)));
+const openKey = (full) => { const [k, v = null] = String(full).split('+'); if (keys.includes(k)) selectTab(k, false, v); };   // 'crustacea+crab' etc.
+$('quiz-btn').addEventListener('click', initQuiz($('quiz-modal'), openKey, () => (currentVariant ? `${currentKey}+${currentVariant}` : currentKey)));
 
 // Guided tour + "Find the organ" game
 function uniqueOrgans() {
@@ -766,6 +780,7 @@ function inspectorRect() {
   return { left: r.left - c.left, top: r.top - c.top, right: r.right - c.left, bottom: r.bottom - c.top };
 }
 let lastT = performance.now();
+const frameHooks = [];          // per-frame callbacks from ui/extras.js (flow pulse, explode easing)
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
@@ -781,9 +796,29 @@ function animate() {
     applyOpacity(xrayShown);
   } else if (xrayShown !== xrayTarget) { xrayShown = xrayTarget; applyOpacity(xrayShown); }
   if (pendingMove) { const p = pendingMove; pendingMove = null; setHover(pickAt(p.x, p.y), p.ev); }
+  for (const fn of frameHooks) fn(dt, now);
   renderer.render(scene, camera);
   pins.update(camera, vw, vh, ORIGIN, xrayShown, XRAY_PICK_MAX, inspectorRect());
 }
+
+// New features (Index, flow animations, explode, life cycle, size, badges, worksheet, 3D compare): ui/extras.js.
+// They only use this small API, so the core viewer keeps working if one of them fails.
+try {
+  initExtras({
+    THREE, scene, camera, renderer, container, controls,
+    fullKey: () => (currentVariant ? `${currentKey}+${currentVariant}` : currentKey),
+    subKey: () => currentKey,
+    model: () => currentGroup.children[0]?.children[0] || null,
+    organs: () => organMeshes, shells: () => shellMeshes,
+    systemOf: (m) => describe(m).system, labelOf: (m) => describe(m).label,
+    ready: () => ready,
+    setXray, getXray: () => xrayTarget, setLayer, layerState, resetLayers,
+    flyTo, currentView, open: openKey, pinItems: () => pins.items,
+    makeModel, onFrame: (fn) => frameHooks.push(fn),
+    startTour: () => guide.startTour(), startGame: () => guide.startGame(),
+    openQuizFor: (full) => { $('quiz-btn').dispatchEvent(new CustomEvent('click', { detail: { scope: full } })); },
+  });
+} catch (err) { console.error('Extra features failed to start; the core viewer still works.', err); }
 
 const startHash = parseHash();
 pendingPart = keys.includes(startHash.k) ? startHash.part || null : null;

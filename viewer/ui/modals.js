@@ -1,10 +1,11 @@
 // Compare Subphyla table + Quiz / Interactive Guide (both native <dialog>s).
 import { SUBPHYLA, COMPARE_ROWS } from '../data/subphyla.js';
 import { QUIZ } from '../data/quiz.js';
-import { t } from './i18n.js';
+import { t, isAr } from './i18n.js';
+import { ANIMAL } from '../data/animals.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const shortName = (k) => SUBPHYLA[k].name.split(' (')[0];
+const shortName = (k) => (ANIMAL[k] && k.includes('+') ? (isAr ? ANIMAL[k].nameAr : ANIMAL[k].name) : SUBPHYLA[k.split('+')[0]].name.split(' (')[0]);
 
 function wireDialog(dlg) {
   dlg.addEventListener('click', (e) => {
@@ -33,20 +34,33 @@ export function initCompare(dlg, getCurrent, select) {
 }
 
 // ---------------------------------------------------------------- quiz
-export function initQuiz(dlg, select, count = 8) {
+export function initQuiz(dlg, select, getCurrent = () => null, count = 8) {
   wireDialog(dlg);
   const body = dlg.querySelector('#quiz-body'), prog = dlg.querySelector('#quiz-progress');
-  let qs = [], i = 0, answers = [];
+  let qs = [], i = 0, answers = [], scope = 'mixed';
+  const shuffle = (arr) => arr.map((q) => ({ q, r: Math.random() })).sort((a, b) => a.r - b.r).map((x) => x.q);
+  /** 'mixed' = random questions about everything; 'animal' = questions about the animal on screen (+ its subphylum). */
+  function pool() {
+    if (scope !== 'animal') return shuffle(QUIZ).slice(0, count);
+    const cur = getCurrent() || '', sub = cur.split('+')[0];
+    const own = shuffle(QUIZ.filter((q) => q.key === cur));
+    const fill = shuffle(QUIZ.filter((q) => q.key === sub && q.key !== cur));
+    return [...own, ...fill].slice(0, Math.max(3, Math.min(count, own.length + 2)));
+  }
+  function scopeBar() {
+    const cur = getCurrent();
+    return `<div class="quiz-scope" role="group"><button type="button" class="seg ${scope === 'mixed' ? 'on' : ''}" data-scope="mixed">${t('Mixed')}</button><button type="button" class="seg ${scope === 'animal' ? 'on' : ''}" data-scope="animal">${t('This animal')}${cur ? ` · ${esc(shortName(cur))}` : ''}</button></div>`;
+  }
 
   function start() {
-    qs = QUIZ.map((q) => ({ q, r: Math.random() })).sort((a, b) => a.r - b.r).slice(0, count).map((x) => x.q);
+    qs = pool();
     i = 0; answers = [];
     show();
   }
   function show() {
     const q = qs[i];
     prog.textContent = `${i + 1} / ${qs.length}`;
-    body.innerHTML = `
+    body.innerHTML = `${i === 0 ? scopeBar() : ''}
       <div class="quiz-bar"><i style="width:${(i / qs.length) * 100}%"></i></div>
       <p class="quiz-q">${esc(q.q)}</p>
       <div class="quiz-opts">${q.o.map((o, j) => `<button type="button" class="quiz-opt" data-j="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>
@@ -73,6 +87,7 @@ export function initQuiz(dlg, select, count = 8) {
   }
   function score() {
     const right = answers.filter((a, k) => a === qs[k].a).length;
+    document.dispatchEvent(new CustomEvent('arthro:quiz', { detail: { right, total: qs.length } }));
     prog.textContent = t('Done');
     const msg = t(right === qs.length ? 'Perfect run. You know your arthropods.' : right >= qs.length * 0.6 ? 'Nice work! Review the misses below.' : 'Explore the 3D models and X-ray views, then try again.');
     body.innerHTML = `
@@ -86,6 +101,8 @@ export function initQuiz(dlg, select, count = 8) {
     if (opt) return answer(+opt.dataset.j);
     if (e.target.closest('[data-next]')) { if (i < qs.length - 1) { i++; show(); } else score(); return; }
     if (e.target.closest('[data-restart]')) return start();
+    const sc = e.target.closest('[data-scope]');
+    if (sc) { scope = sc.dataset.scope; return start(); }
     const sh = e.target.closest('[data-show]');
     if (sh) { select(sh.dataset.show); dlg.close(); }
   });
@@ -93,5 +110,5 @@ export function initQuiz(dlg, select, count = 8) {
     const n = parseInt(e.key, 10);
     if (n >= 1 && n <= 4 && qs[i] && answers.length === i && body.querySelector('.quiz-opt')) { e.preventDefault(); answer(n - 1); }
   });
-  return () => { start(); dlg.showModal(); };
+  return (e) => { if (e?.detail?.scope) scope = 'animal'; start(); dlg.showModal(); };
 }
