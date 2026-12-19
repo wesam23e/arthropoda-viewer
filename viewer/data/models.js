@@ -8,4 +8,8 @@ export const GLB_MODELS = {
   butterfly: './models/butterfly.glb?v=8cd67202',
   ant: './models/ant.glb?v=d7e23526',
   crab: './models/crab.glb?v=2627c377',
+  bee: './models/bee.glb?v=ce6d365a',
+  grasshopper: './models/grasshopper.glb?v=70595dc1',
+  scorpion: './models/scorpion.glb?v=b867d8f7',
+  shrimp: './models/shrimp.glb?v=ce3a43f3',
 };

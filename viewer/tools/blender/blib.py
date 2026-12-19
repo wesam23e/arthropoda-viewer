@@ -236,9 +236,57 @@ class Model:
             ob.parent = root
             if P['info']:
                 ob['info'] = P['info']
+            for k, v in P.get('extras', {}).items():
+                ob[k] = v
             stats[name] = len(me.polygons)
         bpy.ops.export_scene.gltf(
             filepath=path, export_format='GLB', export_extras=True, export_yup=True,
             export_texcoords=False, export_normals=True, export_apply=False, export_animations=False,
             export_vertex_color='MATERIAL', export_all_vertex_colors=False, export_cameras=False, export_lights=False)
         return stats
+
+
+def _hair_tube(M, P, root, d, length, r, color):
+    tip = root + d * length
+    M.tube(P, [root, root.lerp(tip, 0.5) + Vector((0, length * 0.15, 0)), tip], [r, r * 0.6, r * 0.15], color, sides=3, cap=False)
+
+
+def fur_ellipsoid(M, P, c, rad, n, length, color, r=0.006, where=None, seed=1):
+    """Short hairs sticking out of an ellipsoid surface (bee fuzz). where(p)->bool filters positions."""
+    import random as _r
+    rng = _r.Random(seed)
+    c = Vector(c)
+    k = 0
+    while k < n:
+        u = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+        p = c + Vector((u.x * rad[0], u.y * rad[1], u.z * rad[2]))
+        if where and not where(p):
+            continue
+        nrm = Vector((u.x / rad[0], u.y / rad[1], u.z / rad[2])).normalized()
+        d = (nrm + Vector((rng.uniform(-.4, .4), rng.uniform(-.2, .4), rng.uniform(-.4, .4)))).normalized()
+        col = color(p) if callable(color) else color
+        _hair_tube(M, P, p - nrm * 0.005, d, length * rng.uniform(0.6, 1.2), r, col)
+        k += 1
+
+
+def veined_wing(M, P, outline_fn, veins, base_col, vein_col, nu=36, nv=18, vein_w=0.012):
+    """Membrane wing on a (u along span, v across chord) grid. veins: list of (v0, v1) lines in uv (straight or
+    gently curving), plus crossveins as ('u', u0, v0, v1). Colour is lerped toward vein_col near any vein."""
+    def col(u, v):
+        d = 9.0
+        for vn in veins:
+            if vn[0] == 'u':
+                _, u0, a, b = vn
+                if a <= v <= b:
+                    d = min(d, abs(u - u0))
+            else:
+                a, b = vn
+                d = min(d, abs(v - lerp(a, b, u)))
+        return mix3(base_col, vein_col, math.exp(-(d / vein_w) ** 2))
+    store = {}
+
+    def surf(u, v):
+        p = outline_fn(u, v)
+        store[(round(p.x, 5), round(p.y, 5), round(p.z, 5))] = col(u, v)
+        return p
+    M.sheet(P, surf, nu, nv, lambda p: store.get((round(p.x, 5), round(p.y, 5), round(p.z, 5)), base_col))
