@@ -334,3 +334,80 @@ export const REGIONS = {
     Tril_WalkingLegs: { label: 'Biramous legs', what: 'Two-branched legs under each segment: an inner walking branch (endopod) and an outer gill branch (exopod).', how: ['The endopods walked.', 'Spiny leg bases (gnathobases) passed food forward to the mouth.'], links: 'Coxa → endopod (walking) + exopod (gills).', role: 'Walking, feeding and breathing all on one limb.' },
   },
 };
+
+// ---------------------------------------------------------------- Blender models, batch 1 (beetle, butterfly, ant, spider, crab)
+Object.assign(ORGANS.hexapoda, {
+  Brain: {
+    what: 'The insect brain: three fused ganglion pairs above the gut in the head, with large optic lobes beside them.',
+    how: ['Optic lobes process the compound eyes.', 'Antennal lobes sort smells.', 'Mushroom bodies combine senses and store memories.'],
+    links: 'Eyes and antennae → brain → connectives around the gut → ventral nerve cord.',
+    role: 'Small but capable: it handles navigation, learning and complex behaviour.',
+  },
+  FlightMuscles: {
+    what: 'Two sets of large muscles filling the thorax: dorsal-longitudinal and dorso-ventral bundles.',
+    how: ['They do not pull on the wings directly in most insects.', 'They take turns squeezing the thorax lengthwise and top-to-bottom.', 'The springy thorax wall flips the wings up and down.'],
+    links: 'Thoracic walls (tergum ↔ sternum); tracheae deliver oxygen straight into the fibres.',
+    role: 'Among the most active muscles in the animal world, which is why flight needs tracheae, not blood, for oxygen.',
+  },
+  Crop: {
+    what: 'A thin-walled, stretchy pouch off the foregut that stores nectar.',
+    how: ['Nectar sucked up the proboscis is stored here first.', 'A valve lets small amounts pass on into the midgut for digestion.'],
+    links: 'Proboscis → sucking pump → oesophagus → crop → midgut.',
+    role: 'Lets a butterfly drink fast at a flower and digest later.',
+  },
+  CibarialPump: {
+    what: 'A muscular sucking pump in the head at the base of the proboscis.',
+    how: ['Dilator muscles attached to the head capsule pull its roof up.', 'The drop in pressure draws nectar up the proboscis.', 'Relaxing pushes it on to the oesophagus.'],
+    links: 'Proboscis → sucking pump → oesophagus.',
+    role: 'Turns a passive tube into a working drinking straw.',
+  },
+  SocialStomach: {
+    what: 'The crop of an ant, often called its social stomach: a storage sac in the gaster that is not used for the ant\'s own digestion.',
+    how: ['Liquid food collects here behind a valve (the proventriculus).', 'The ant can bring it back up and feed it to nestmates mouth-to-mouth (trophallaxis).', 'Only what passes the valve is digested by the ant itself.'],
+    links: 'Mouth → oesophagus through the petiole → crop → proventriculus → midgut.',
+    role: 'Turns each worker into a food carrier for the whole colony.',
+  },
+  VenomGland: {
+    what: 'A gland and reservoir at the tip of the gaster. In carpenter ants it makes formic acid.',
+    how: ['Paired gland tubes make the venom.', 'It is stored in a reservoir.', 'Carpenter ants have no sting: they spray the acid through a small opening (the acidopore).'],
+    links: 'Gland tubes → reservoir → acidopore (or sting in other ants).',
+    role: 'Defence and attack. The sting of bees and wasps is the same organ, a modified egg-laying tube.',
+  },
+});
+Object.assign(ORGANS.chelicerata, {
+  VenomGlands: {
+    what: 'A pair of venom glands in the chelicerae, extending back into the prosoma in most spiders.',
+    how: ['Muscles around the gland squeeze it.', 'Venom flows through a duct to an opening near the fang tip.', 'It paralyses prey and starts digesting it.'],
+    links: 'Gland → duct through the chelicera → fang tip.',
+    role: 'Lets a small predator quickly overpower large, struggling prey.',
+  },
+});
+Object.assign(ORGANS.crustacea, {
+  ThoracicGanglion: {
+    what: 'In crabs the ventral nerve cord is fused into one large ganglion mass in the middle of the body.',
+    how: ['Nerves radiate out to the mouthparts, claws and all eight walking legs.', 'Connectives run forward around the gut to the brain.'],
+    links: 'Brain ↔ connectives ↔ thoracic ganglion → leg nerves.',
+    role: 'A compact control centre matches the compact crab body plan and its sideways walk.',
+  },
+  Brain: {
+    what: 'The crustacean brain (supra-oesophageal ganglion) at the front of the body, near the eyes.',
+    how: ['It receives the optic nerves and antenna nerves.', 'Connectives join it to the ganglion below the gut.'],
+    links: 'Eyes and antennae → brain → thoracic ganglion.',
+    role: 'Processes vision, smell and touch to steer the animal.',
+  },
+});
+Object.assign(REGIONS.hexapoda, {
+  Shell_Proboscis: { label: 'Proboscis', what: 'The butterfly mouthparts: two long maxilla halves zipped together into a drinking tube.', how: ['Blood pressure uncoils it to reach into a flower.', 'An elastic strip inside coils it back like a watch spring.', 'The sucking pump in the head draws nectar up.'], links: 'Head → proboscis; labial palps shield the coil.', role: 'Shows how the basic insect mouthpart set can be reshaped for a liquid diet.' },
+  Shell_Wings: { label: 'Scaled wings', what: 'Two pairs of membranous wings covered in tiny overlapping scales (Lepidoptera = "scale wing").', how: ['Each scale is a flattened hair; pigments and microscopic ridges make the colour.', 'Hollow veins stiffen the wing and carry hemolymph, nerves and tracheae.', 'Fore- and hindwings overlap and beat together.'], links: 'Mesothorax → forewings, metathorax → hindwings; veins run from the base.', role: 'The orange-and-black pattern warns birds that monarchs are toxic.' },
+  Shell_Mesosoma: { label: 'Mesosoma (thorax)', what: 'The ant "thorax": the three thoracic segments fused with the first abdominal segment (propodeum).', how: ['It carries the six legs and, in queens and males, the wings.', 'It is packed with leg muscles.'], links: 'Head ↔ mesosoma ↔ petiole ↔ gaster.', role: 'Workers have no wings, so the space is used for strong neck and leg muscles for carrying loads.' },
+  Shell_Petiole: { label: 'Petiole (waist)', what: 'The narrow waist of the ant: one or two small segments, often with a raised node or scale.', how: ['It acts as a flexible joint.', 'The gaster can swing forward under the body.'], links: 'Propodeum → petiole → gaster.', role: 'Lets the ant aim its sting or acid spray, and squeeze through narrow tunnels.' },
+  Shell_Gaster: { label: 'Gaster', what: 'The rounded rear part of an ant behind the waist, holding the crop, gut, heart and venom gland.', how: ['Plates telescope apart when the crop is full.', 'The acidopore or sting is at its tip.'], links: 'Petiole → gaster → acidopore.', role: 'Storage space for food the ant shares with the colony.' },
+  Shell_Acidopore: { label: 'Acidopore', what: 'A small nozzle at the gaster tip, ringed with hairs, in formicine ants such as carpenter ants.', how: ['Formic acid is sprayed through it.'], links: 'Venom reservoir → acidopore.', role: 'Replaces the sting in this ant group.' },
+});
+Object.assign(REGIONS.chelicerata, {
+  Shell_Hair: { label: 'Sensory hairs (setae)', what: 'Hairs all over the legs and body. Many are sense organs.', how: ['Trichobothria are ultra-thin hairs that bend in the slightest air movement.', 'Others sense touch and taste.'], links: 'Each hair has a nerve cell at its base.', role: 'Spiders "hear" flying insects and feel web vibrations through their hairs.' },
+});
+Object.assign(REGIONS.crustacea, {
+  Shell_Apron: { label: 'Abdomen (apron)', what: 'The crab abdomen, small and folded forward under the body against the sternum.', how: ['It is narrow in males.', 'In females it is wide and holds thousands of eggs on the swimmerets underneath.'], links: 'Rear of the cephalothorax → folded abdomen → anus near its tip.', role: 'Tucking the abdomen away is what turned a lobster-like ancestor into a crab (carcinisation).' },
+  Shell_Mouthparts: { label: 'Maxillipeds (mouthparts)', what: 'Flat outer mouthparts that close like doors over the jaws.', how: ['They hold and tear food.', 'A paddle on the second maxilla pumps water through the gill chambers.'], links: 'Head → mandibles + maxillae + maxillipeds.', role: 'The same appendages feed the crab and keep its gills ventilated.' },
+});

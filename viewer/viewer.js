@@ -18,6 +18,7 @@ import { initGuide } from './ui/guide.js';
 import { isAr, t, setDict, translateDOM, toggleLang } from './ui/i18n.js';
 import { QUIZ } from './data/quiz.js';
 import { TOURS } from './data/tours.js';
+import { GLB_MODELS } from './data/models.js';
 
 // ---------------------------------------------------------------- language (Arabic data loads only when chosen)
 if (isAr) {
@@ -56,6 +57,8 @@ const BUILDERS = { hexapoda: buildInsect, chelicerata: buildSpider, crustacea: b
 const PREPARE = { trilobitomorpha: prepareTrilobite };
 // Extra animals reached from the example chips (see SUBPHYLA[key].variants); deep link: #chelicerata+limulus
 const VARIANT_BUILDERS = { millipede: buildMillipede, limulus: buildHorseshoeCrab };
+// Blender-made models (data/models.js) take priority over the builders above; a builder is the fallback.
+const isVariant = (v) => !!(v && (VARIANT_BUILDERS[v] || GLB_MODELS[v]));
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -339,11 +342,23 @@ function fillOrganList() {
   if (!seen.size) $('organ-list').innerHTML = `<li class="hint">${esc(t('This model has no separate organ meshes.'))}</li>`;
 }
 
+/** A Blender export: the scene holds one root empty whose custom properties (view, zoom) become the model's framing hints. */
+function fromBlender(scene) {
+  const root = scene.children.find((c) => !c.isMesh);
+  if (root) Object.assign(scene.userData, root.userData);
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (isOrgan(o) && m.userData.baseGlow === undefined) { m.userData.baseGlow = 0.35; m.emissiveIntensity = 0.35; }
+  });
+  return scene;
+}
+
 async function loadSubphylum(key, variant = null) {
   const data = SUBPHYLA[key];
   const myLoad = ++loadId;
   currentKey = key;
-  currentVariant = variant && VARIANT_BUILDERS[variant] ? variant : null;
+  currentVariant = isVariant(variant) ? variant : null;
   fillPanel(data);
   pendingFact = null;
   clearModel();
@@ -351,8 +366,17 @@ async function loadSubphylum(key, variant = null) {
 
   let model = null, legacyGlb = false;
   try {
+    const blend = GLB_MODELS[currentVariant || key];
+    if (blend) {
+      try {
+        const gltf = await gltfLoader.loadAsync(blend);
+        if (myLoad !== loadId) { disposeTree(gltf.scene); return; }
+        model = fromBlender(gltf.scene);
+      } catch (err) { console.error(`Blender model ${blend} failed, using the built-in model`, err); }
+      if (myLoad !== loadId) return;
+    }
     const build = currentVariant ? VARIANT_BUILDERS[currentVariant] : BUILDERS[key];
-    if (build) {
+    if (!model && build) {
       try { model = build(); }
       catch (err) { console.error(`Procedural ${key} model failed, falling back to ${data.glb}`, err); }
     }

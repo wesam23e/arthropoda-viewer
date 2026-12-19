@@ -14,6 +14,26 @@ export const SUBPHYLA = {
     taxon: 'Class: Insecta (+ Collembola, Protura, Diplura)', species: '1,000,000+ described species',
     model: 'Beetles',
     glb: './hexapoda.glb',
+    variants: { Butterflies: 'butterfly', Ants: 'ant' },
+    variantPins: {
+      butterfly: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [0.3, 1, 0] },
+        { label: 'Scaled wings', mesh: 'Shell_Wings', dir: [-0.2, 0.3, 1] },
+        { label: 'Proboscis', mesh: 'Shell_Proboscis', dir: [1, -1, 0] },
+        { label: 'Antenna club', mesh: 'Shell_Antennae', dir: [1, 1, 0.4] },
+        { label: 'Crop', mesh: 'Organ_Crop', organ: true },
+        { label: 'Flight muscles', mesh: 'Organ_FlightMuscles', organ: true },
+      ],
+      ant: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [0.2, 1, 0] },
+        { label: 'Elbowed antenna', mesh: 'Shell_Antennae', dir: [0.3, 1, 0.6] },
+        { label: 'Mesosoma', mesh: 'Shell_Mesosoma', dir: [0, 1, 0] },
+        { label: 'Petiole (waist)', mesh: 'Shell_Petiole', dir: [0, 1, 0.2] },
+        { label: 'Gaster', mesh: 'Shell_Gaster', dir: [-0.3, 1, 0] },
+        { label: 'Social stomach', mesh: 'Organ_SocialStomach', organ: true },
+        { label: 'Venom gland', mesh: 'Organ_VenomGland', organ: true },
+      ],
+    },
     examples: ['Beetles', 'Butterflies', 'Ants', 'Bees', 'Grasshoppers'],
     exampleFacts: {
       Beetles: 'Order Coleoptera, the largest animal order (~400,000 species). Forewings hardened into elytra. This is the 3D model.',
@@ -91,6 +111,17 @@ export const SUBPHYLA = {
     name: 'Crustacea', sub: 'Crabs, lobsters, shrimp & kin',
     taxon: 'Classes: Malacostraca, Maxillopoda, Branchiopoda & others', species: '67,000+ described species',
     model: 'Lobsters',
+    variants: { Crabs: 'crab' },
+    variantPins: {
+      crab: [
+        { label: 'Carapace', mesh: 'Shell_Carapace', dir: [-0.3, 1, 0] },
+        { label: 'Cheliped (claw)', mesh: 'Shell_Chelipeds', dir: [1, 0.3, 0.4] },
+        { label: 'Stalked eye', mesh: 'Shell_Eyes', dir: [1, 0.6, 0.4] },
+        { label: 'Walking legs', mesh: 'Shell_WalkingLegs', dir: [-0.3, 0.4, 1] },
+        { label: 'Gills', mesh: 'Organ_Gills_R', organ: true },
+        { label: 'Hepatopancreas', mesh: 'Organ_Hepatopancreas', organ: true },
+      ],
+    },
     glb: './crustacea.glb',
     examples: ['Crabs', 'Lobsters', 'Shrimp', 'Barnacles', 'Woodlice'],
     exampleFacts: {
