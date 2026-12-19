@@ -12,4 +12,8 @@ export const GLB_MODELS = {
   grasshopper: './models/grasshopper.glb?v=70595dc1',
   scorpion: './models/scorpion.glb?v=b867d8f7',
   shrimp: './models/shrimp.glb?v=ce3a43f3',
+  tick: './models/tick.glb?v=fe4c700e',
+  mite: './models/mite.glb?v=51863d1a',
+  barnacle: './models/barnacle.glb?v=27d63883',
+  woodlouse: './models/woodlouse.glb?v=bb3ae455',
 };

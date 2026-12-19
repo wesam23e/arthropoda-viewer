@@ -487,3 +487,113 @@ Object.assign(REGIONS.crustacea, {
   Shell_Pleon: { label: 'Pleon (abdomen)', what: 'Six movable abdominal segments with side plates (pleura), filled with powerful muscles.', how: ['A sudden flex of these muscles drives the tail fan down.', 'The shrimp shoots backwards: the "caridoid escape".'], links: 'Carapace → 6 abdominal segments → tail fan.', role: 'This muscle is the part people eat.' },
   Shell_TailFan: { label: 'Tail fan (telson + uropods)', what: 'The telson in the middle and a pair of two-branched uropods on each side, spread like a fan.', how: ['It works like a paddle during the tail-flip escape.'], links: 'Last abdominal segment → telson + uropods; the anus opens on the telson.', role: 'Turns one flex of the abdomen into a fast backward dart.' },
 });
+
+// ---------------------------------------------------------------- Blender models, batch 3 (tick, mite, barnacle, woodlouse)
+Object.assign(ORGANS.chelicerata, {
+  SalivaryGlands: {
+    what: 'Paired clusters of grape-like gland sacs on each side of the body, with ducts running forward to the mouthparts.',
+    how: ['Ticks pump in saliva that stops blood clotting, numbs the bite and calms the host\'s immune reaction.', 'Some ticks also make a cement that glues the mouthparts into the skin.', 'While feeding, ticks pass extra water back out through the saliva.'],
+    links: 'Gland sacs → salivary ducts → mouthparts.',
+    role: 'Lets a tick feed for days without being noticed. It is also how ticks pass on diseases such as Lyme disease.',
+  },
+  Synganglion: {
+    what: 'The whole central nervous system fused into one mass around the oesophagus.',
+    how: ['Nerves run out from it to the mouthparts and all eight legs.', 'There is no separate nerve cord.'],
+    links: 'Synganglion → nerves to the palps, chelicerae and legs.',
+    role: 'The most compact nervous system in the Chelicerata, matching the fused, unsegmented body of ticks and mites.',
+  },
+  Tracheae: {
+    what: 'Air tubes that branch from the breathing openings (stigmata) into the tissues.',
+    how: ['Air enters through the stigmata on the sides of the body.', 'Tubes carry it directly to the organs, as in insects.'],
+    links: 'Stigma (spiracular plate or peritreme) → tracheae → tissues.',
+    role: 'Ticks, mites and some spiders evolved tracheae on their own: a good example of convergent evolution with insects.',
+  },
+  Ovary: {
+    what: 'The ovary of a female Varroa mite, with a large developing egg.',
+    how: ['The female lays eggs inside a capped bee brood cell.', 'Her young feed on the bee pupa and mate before the bee emerges.'],
+    links: 'Ovary → oviduct → genital opening under the body.',
+    role: 'This hidden breeding inside the hive is why Varroa is the most serious pest of honeybees.',
+  },
+});
+Object.assign(ORGANS.crustacea, {
+  Mantle: {
+    what: 'A fleshy fold that lines the shell and encloses the body. Barnacles have no gills.',
+    how: ['Oxygen diffuses in across the thin mantle and the cirri.', 'Beating the cirri keeps fresh water flowing through the mantle cavity.'],
+    links: 'Lines the wall plates; encloses the body and the mantle cavity.',
+    role: 'Also makes the shell plates. Barnacles have no heart either: blood is moved by body movements.',
+  },
+  DigestiveTract: {
+    what: 'A U-shaped gut: mouth near the base of the cirri, a stomach with digestive pouches, and an intestine looping back up.',
+    how: ['The cirri sweep plankton to the mouth.', 'Food is digested in the stomach and its caeca.', 'Waste leaves near the opening so the water carries it away.'],
+    links: 'Mouth → oesophagus → stomach + caeca → intestine → anus.',
+    role: 'A filter-feeder\'s gut: small food, taken in all the time.',
+  },
+  AdductorMuscle: {
+    what: 'A muscle running across the opercular plates, plus depressor muscles pulling the lid down.',
+    how: ['Contracting it snaps the lid shut.', 'Shut tight, the barnacle holds water inside at low tide.'],
+    links: 'Scuta ↔ adductor; depressors → wall plates.',
+    role: 'Lets barnacles survive hours out of water and hide from predators.',
+  },
+  CementGland: {
+    what: 'Glands at the base that make one of the strongest natural glues known.',
+    how: ['The larva glues itself head-first to a surface with cement from its antennae.', 'The adult keeps adding cement as the base grows.'],
+    links: 'Cement glands → ducts → base plate.',
+    role: 'Holds the barnacle in place for life, even on ships and whales. Engineers study it for underwater adhesives.',
+  },
+  Ovaries: {
+    what: 'Egg-making tissue in the base and mantle. Most barnacles are hermaphrodites.',
+    how: ['Eggs are brooded inside the mantle cavity.', 'They hatch as swimming nauplius larvae.'],
+    links: 'Ovaries → oviducts → mantle cavity.',
+    role: 'The swimming larvae are how a fixed animal spreads to new places.',
+  },
+  MaxillaryGlands: {
+    what: 'Excretory glands opening at the base of the second maxillae (antennal glands in many other crustaceans).',
+    how: ['They filter the blood and adjust its salts.', 'The waste fluid leaves through a pore near the mouth.'],
+    links: 'Blood → gland sac → coiled tubule → pore at the maxilla.',
+    role: 'Small crustaceans like barnacles and woodlice use maxillary glands; lobsters and crabs use antennal (green) glands.',
+  },
+  NerveGanglia: {
+    what: 'A small brain and one fused ventral ganglion that sends nerves to the cirri.',
+    how: ['It coordinates the rhythmic sweeping of the cirri.', 'Light-sensitive cells trigger the lid to close when a shadow passes.'],
+    links: 'Ganglia → nerves to the cirri and adductor muscle.',
+    role: 'A simple nervous system for a sessile (fixed) animal.',
+  },
+  TubularHeart: {
+    what: 'In isopods the heart is a tube set far back, in the rear of the pereon and the pleon.',
+    how: ['It sits close to the pleopods, where oxygen enters the blood.', 'Arteries carry blood forward to the head and legs.'],
+    links: 'Pleopods (oxygen) → heart → arteries → body.',
+    role: 'Placing the pump next to the breathing organs is efficient.',
+  },
+  Pseudotracheae: {
+    what: 'White, air-filled tufts of branching tubes inside the first pleopods of land woodlice: "pleopodal lungs".',
+    how: ['Air enters through a tiny pore.', 'Oxygen diffuses from the fine tubes into the blood.'],
+    links: 'Pore on the pleopod → branching air tubes → blood in the pleopod.',
+    role: 'Let woodlice breathe air. They still need damp places, which is why you find them under logs and stones.',
+  },
+});
+Object.assign(REGIONS.chelicerata, {
+  Shell_Idiosoma: { label: 'Idiosoma (body)', what: 'The main body of a tick: prosoma and opisthosoma fused into one sac with no visible segments.', how: ['A folded, stretchy cuticle lets a female expand up to 100 times her weight in a blood meal.'], links: 'Capitulum → idiosoma; legs underneath.', role: 'The fused body is a defining feature of ticks and mites (Acari).' },
+  Shell_Scutum: { label: 'Scutum (shield)', what: 'A hard shield on the back. In females it covers only the front, so the rest of the body can swell.', how: ['Males have a scutum over the whole back, so they barely expand.'], links: 'Dorsal surface of the idiosoma.', role: '"Hard ticks" are named for it; patterns on it help identify species.' },
+  Shell_Capitulum: { label: 'Capitulum (mouthparts)', what: 'The "head": a base carrying the palps, two cutting chelicerae and the hypostome.', how: ['The chelicerae slice the skin.', 'The hypostome, covered in backward-pointing barbs, anchors in the wound.', 'The palps sense the skin and fold aside.'], links: 'Basis capituli → palps + chelicerae + hypostome.', role: 'The barbs are why a tick is hard to pull out cleanly.' },
+  Shell_AcariLegs: { label: 'Legs', what: 'Four pairs of legs on adults (larvae have only three), with claws and pads at the tips.', how: ['The first pair is held up and forward to sense the surroundings.', 'Claws and pads grip hair, skin or the bee\'s body.'], links: 'Coxae under the body → claws and pads.', role: 'Eight legs places ticks and mites with spiders and scorpions, not with insects.' },
+  Shell_HallersOrgan: { label: 'Haller\'s organ', what: 'A sensory pit on the first legs, found only in ticks.', how: ['It detects carbon dioxide, heat and smells from a host.', 'Ticks wave their front legs ("questing") to sample the air.'], links: 'Tarsus of leg I → nerves → synganglion.', role: 'A tick "smells" with its legs.' },
+  Shell_SpiracularPlates: { label: 'Spiracular plates', what: 'Breathing plates on each side, behind the fourth legs.', how: ['Air enters through a pore in each plate into the tracheae.'], links: 'Spiracular plate → tracheae.', role: 'Their shape helps tell tick species apart.' },
+  Shell_DorsalShield: { label: 'Dorsal shield', what: 'The hard, flat oval shield of a Varroa mite, wider than it is long.', how: ['Its flat shape lets the mite wedge between the abdominal plates of a bee.'], links: 'Covers the whole back; setae along the edge.', role: 'Hides the mite from the bee\'s grooming.' },
+  Shell_VentralShields: { label: 'Ventral shields', what: 'Hard plates covering the underside.', how: ['They protect the body and anchor the leg muscles.'], links: 'Underside of the body.', role: 'Together with the dorsal shield they make a tough, flat case.' },
+  Shell_MarginalSetae: { label: 'Marginal setae', what: 'A fringe of stiff hairs around the edge of the shield.', how: ['They help the mite hold on among the bee\'s hairs.', 'Many are touch-sensitive.'], links: 'Edge of the dorsal shield.', role: 'Grip and sensing for life on a moving host.' },
+  Shell_Gnathosoma: { label: 'Gnathosoma (mouthparts)', what: 'The mite mouthpart unit: palps and a pair of chelicerae, set under the front edge.', how: ['The chelicerae pierce the bee\'s cuticle.', 'The mite feeds on fat body tissue and blood.'], links: 'Front of the body → mouth.', role: 'Feeding wounds weaken bees and spread viruses.' },
+  Shell_Peritremes: { label: 'Peritremes', what: 'Grooved tubes on each side leading from the breathing opening (stigma).', how: ['They channel air to the stigma.'], links: 'Peritreme → stigma → tracheae.', role: 'A breathing feature found in this group of mites.' },
+});
+Object.assign(REGIONS.crustacea, {
+  Shell_WallPlates: { label: 'Wall plates', what: 'Six calcium carbonate plates forming a cone around the body.', how: ['The mantle adds new material at the base and edges as the barnacle grows.', 'Unlike other crustaceans, a barnacle does not shed its shell.'], links: 'Base plate → wall plates → operculum.', role: 'Armour against waves, predators and drying out at low tide.' },
+  Shell_BasePlate: { label: 'Base plate', what: 'The flat plate cemented to the rock.', how: ['Cement glands keep adding glue as it widens.'], links: 'Rock ← cement ← base plate → wall plates.', role: 'The barnacle\'s head is actually glued here: it lives upside down.' },
+  Shell_Operculum: { label: 'Operculum (lid)', what: 'Four movable plates (two scuta, two terga) that close the top opening.', how: ['They open to let the cirri out.', 'The adductor muscle snaps them shut.'], links: 'Wall plates → opercular plates.', role: 'Seals the barnacle in at low tide.' },
+  Shell_Cirri: { label: 'Cirri (feeding legs)', what: 'Six pairs of curled, feathery thoracic legs.', how: ['They unroll out of the top and sweep the water like a net.', 'Bristles catch plankton and pass it to the mouth.'], links: 'Thorax → cirri; mouth at their base.', role: 'A barnacle is "a shrimp standing on its head, kicking food into its mouth".' },
+  Shell_Head: { label: 'Head (cephalon)', what: 'The woodlouse head, fused with the first thoracic segment.', how: ['It carries the eyes, two pairs of antennae and the mouthparts.'], links: 'Head → 7 pereon segments.', role: 'Compact head with chewing mouthparts for eating dead plant material.' },
+  Shell_SessileEyes: { label: 'Compound eyes', what: 'Small compound eyes sitting directly on the head, not on stalks.', how: ['They detect light and shade more than sharp images.'], links: 'Optic nerves → brain.', role: 'Woodlice move away from light, which keeps them in damp, dark places.' },
+  Shell_Pereon: { label: 'Pereon (thorax)', what: 'Seven overlapping body segments, each with a pair of legs and flat side plates.', how: ['The plates slide over each other so the body can bend.', 'Pill bugs (a related group) can roll into a ball.'], links: 'Head → 7 pereonites → pleon.', role: 'Isopod means "equal legs": seven similar leg pairs.' },
+  Shell_Pleotelson: { label: 'Pleon & telson', what: 'Five short abdominal segments and a triangular tail plate.', how: ['The pleopods underneath carry the breathing organs.'], links: 'Pereon → pleon → telson.', role: 'In isopods the abdomen is small and protects the breathing organs.' },
+  Shell_Uropods: { label: 'Uropods', what: 'A pair of two-branched tail appendages.', how: ['They sense touch behind the animal.', 'Water can be drawn along grooves to the pleopods.'], links: 'Last pleon segment → uropods.', role: 'Help keep the breathing organs moist.' },
+  Shell_Pereopods: { label: 'Walking legs (pereopods)', what: 'Seven pairs of similar walking legs.', how: ['They walk in waves along the body.'], links: 'Pereon segments → pereopods.', role: 'The same seven-pair plan as aquatic isopods, adapted to walking on land.' },
+  Shell_Pleopods: { label: 'Pleopods', what: 'Flat plate-like limbs under the pleon, overlapping like tiles.', how: ['The outer plates protect the delicate inner gill plates.', 'The first pairs hold white air-filled lungs (pseudotracheae).'], links: 'Pleon → pleopods → pseudotracheae.', role: 'Breathing organs moved from gills in water to "lungs" on land.' },
+});
