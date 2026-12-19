@@ -359,6 +359,57 @@ aside h2 { margin-top: 4px; font-size: 1.6rem; line-height: 1.15; font-weight: 7
 .quiz-review li { list-style: none; font-size: 0.82rem; color: var(--text-2); padding: 7px 10px; border-radius: 7px; background: var(--raised); border-left: 3px solid #5fcf8a; }
 .quiz-review li.miss { border-left-color: #f0566b; }
 
+/* ------------------------------------------------------------ tour / game banner */
+.banner {
+  position: absolute; z-index: 5; left: 50%; top: 16px; transform: translateX(-50%); width: min(460px, calc(100% - 32px));
+  padding: 12px 14px; border-radius: var(--radius); border-color: rgba(229, 185, 107, 0.55);
+}
+.guiding #status { display: none; }
+.guiding .inspector { top: auto; bottom: 76px; max-height: 42%; }
+.bn-row { display: flex; align-items: center; gap: 10px; }
+.bn-kicker { flex: 1; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+.bn-score { font-size: 0.78rem; font-weight: 700; color: var(--amber-hi); font-variant-numeric: tabular-nums; }
+.bn-x { width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+.bn-x:hover { background: var(--raised-hi); color: var(--text); }
+.bn-main { margin-top: 6px; font-size: 1rem; line-height: 1.35; }
+.bn-main b { color: var(--amber-hi); }
+.bn-sub, .bn-msg { margin-top: 4px; font-size: 0.84rem; line-height: 1.5; color: var(--text-2); }
+.bn-msg .ok { color: #5fcf8a; font-weight: 700; }
+.bn-msg .bad { color: #f0566b; font-weight: 700; }
+.bn-dots { display: flex; gap: 4px; }
+.bn-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+.bn-dots i.on { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.bn-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.bn-btn { height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line-2); background: var(--raised); font-size: 0.8rem; font-weight: 700; margin-left: 4px; }
+.bn-btn:hover:not(:disabled) { background: var(--raised-hi); }
+.bn-btn:disabled { opacity: 0.4; cursor: default; }
+.bn-btn.primary { background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
+.game-on #pin-lines, .game-on #pins { display: none; }
+.game-on canvas { cursor: crosshair !important; }
+
+#insp-link.copied { color: #5fcf8a; border-color: #5fcf8a; }
+.topbar-end { justify-self: end; }
+.lang-btn { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--raised); font-size: 0.82rem; font-weight: 600; color: var(--text-2); }
+.lang-btn:hover { background: var(--raised-hi); color: var(--text); }
+
+/* ------------------------------------------------------------ Arabic (RTL) */
+[dir="rtl"] body { font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif; }
+[dir="rtl"] .eyebrow, [dir="rtl"] .sys-tag, [dir="rtl"] .insp-body h4, [dir="rtl"] .bn-kicker, [dir="rtl"] .popover h5,
+[dir="rtl"] #compare-table tbody th, [dir="rtl"] .xray-row label { letter-spacing: 0; text-transform: none; }
+[dir="rtl"] .card-body { padding: 0 55px 14px 14px; }
+[dir="rtl"] .insp-body ol li { padding-left: 0; padding-right: 26px; }
+[dir="rtl"] .insp-body ol li::before { left: auto; right: 0; }
+[dir="rtl"] .example-note { border-left: 0; border-right: 2px solid var(--amber); border-radius: 6px 0 0 6px; }
+[dir="rtl"] #tip { border-left-width: 1px; border-right: 3px solid var(--amber); }
+[dir="rtl"] .organ-list .sys-name { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .layer-row .sys-dot { margin-left: 0; margin-right: auto; }
+[dir="rtl"] #compare-table th, [dir="rtl"] #compare-table td { text-align: right; }
+[dir="rtl"] .quiz-review li { border-left: 0; border-right: 3px solid #5fcf8a; }
+[dir="rtl"] .quiz-review li.miss { border-right-color: #f0566b; }
+/* the 3D viewport keeps its left-to-right layout (controls, pins, card positions) */
+[dir="rtl"] #viewer-container { direction: rtl; }
+[dir="rtl"] .controls, [dir="rtl"] #status { direction: rtl; }
+
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1180px) {
   aside { width: 350px; }
@@ -369,14 +420,14 @@ aside h2 { margin-top: 4px; font-size: 1.6rem; line-height: 1.15; font-weight: 7
   .btn { font-size: 0.76rem; white-space: nowrap; padding: 0 8px; gap: 5px; }
 }
 @media (max-width: 1000px) {
-  .topbar { grid-template-columns: auto 1fr; }
-  .topbar-end { display: none; }
-  .tabs { justify-self: end; }
+  .topbar { grid-template-columns: auto 1fr auto; }
+  .tabs { justify-self: center; }
   input[type="range"] { width: 110px; }
 }
 @media (max-width: 900px) {
-  .topbar { grid-template-columns: 1fr; gap: 10px; padding: 10px 14px; }
-  .tabs { justify-self: stretch; border-radius: 14px; }
+  .topbar { grid-template-columns: 1fr auto; gap: 10px; padding: 10px 14px; }
+  .tabs { justify-self: stretch; border-radius: 14px; grid-column: 1 / -1; grid-row: 2; }
+  .banner { top: 10px; }
   main { flex-direction: column; overflow-y: auto; }
   #viewer-container { flex: 0 0 62dvh; min-height: 360px; }
   aside { width: auto; flex: none; border-left: 0; border-top: 1px solid var(--line); }
@@ -397,3 +448,8 @@ aside h2 { margin-top: 4px; font-size: 1.6rem; line-height: 1.15; font-weight: 7
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.bn-btn.primary:hover:not(:disabled) { background: var(--amber-hi); box-shadow: 0 0 12px var(--amber-glow); }
+input[type="range"] { direction: ltr; }   /* keep the fill gradient in step with the thumb in Arabic (RTL) */
+
+.chip-3d { margin-left: 2px; padding: 1px 5px; border-radius: 4px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.04em; color: var(--on-amber); background: var(--amber); }
+.btn:disabled { opacity: 0.4; cursor: default; }

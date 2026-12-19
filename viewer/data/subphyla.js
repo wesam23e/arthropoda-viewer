@@ -45,6 +45,17 @@ export const SUBPHYLA = {
 
   chelicerata: {
     name: 'Chelicerata', sub: 'Spiders, scorpions, mites & horseshoe crabs',
+    variants: { 'Horseshoe Crabs': 'limulus' },
+    variantPins: {
+      limulus: [
+        { label: 'Prosoma', mesh: 'Shell_Prosoma', dir: [0.3, 1, 0] },
+        { label: 'Opisthosoma', mesh: 'Shell_Opisthosoma', dir: [0, 1, 0.3] },
+        { label: 'Lateral eye', mesh: 'Shell_LateralEyes', dir: [0, 0.6, 1] },
+        { label: 'Telson', mesh: 'Shell_Telson', dir: [-1, 0.2, 0] },
+        { label: 'Book gills', mesh: 'Organ_BookGills', organ: true },
+        { label: 'Hepatopancreas', mesh: 'Organ_DigestiveGland', organ: true },
+      ],
+    },
     taxon: 'Classes: Arachnida, Merostomata (+ Pycnogonida)', species: '115,000+ described species',
     model: 'Spiders',
     glb: './chelicerata.glb',
@@ -111,6 +122,17 @@ export const SUBPHYLA = {
 
   myriapoda: {
     name: 'Myriapoda', sub: 'Centipedes & millipedes',
+    variants: { 'Millipedes (Diplopoda)': 'millipede' },
+    variantPins: {
+      millipede: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [0.4, 1, 0] },
+        { label: 'Collum', mesh: 'Shell_Collum', dir: [0, 1, 0.3] },
+        { label: 'Diplosegments', mesh: 'Shell_Diplosegments', dir: [0, 1, 0], x: [0.45, 0.55] },
+        { label: 'Ozopores', mesh: 'Shell_Ozopores', dir: [0, 0.3, 1], x: [0.6, 0.75] },
+        { label: '2 leg pairs per ring', mesh: 'Shell_MillipedeLegs', dir: [0, -0.2, 1], x: [0.25, 0.4] },
+        { label: 'Defence glands', mesh: 'Organ_DefenceGlands', dir: [0, 0.3, 1], x: [0.3, 0.45], organ: true },
+      ],
+    },
     taxon: 'Classes: Chilopoda, Diplopoda, Symphyla, Pauropoda', species: '~16,000 described species',
     model: 'Centipedes (Chilopoda)',
     glb: './myriapoda.glb',
