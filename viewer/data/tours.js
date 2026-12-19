@@ -42,4 +42,29 @@ export const TOURS = {
     { t: 'Gills on the legs', part: 'Gill_Branches', xray: 0.3, text: 'Each leg had two branches: one for walking and one carrying gill filaments. Walking and breathing went together.' },
     { t: 'Reading soft anatomy', part: 'Stomach', xray: 0.3, text: 'Organs rarely fossilise. The stomach under the glabella is inferred from muscle scars and rare gut traces.' },
   ],
+  // Blender models reached from the example chips (key = subphylum+variant)
+  'hexapoda+butterfly': [
+    { t: 'Scale-winged insect', part: null, xray: 1, text: 'A butterfly is still a three-part insect: head, thorax, abdomen. Its four wings are covered in tiny overlapping scales.' },
+    { t: 'Four scaled wings', part: 'Shell_Wings', xray: 1, text: 'Each wing is a thin double layer stretched over hollow veins. The black-and-orange pattern warns birds that monarchs are toxic.' },
+    { t: 'The flight engine', part: 'FlightMuscles', xray: 0.3, text: 'These muscles do not pull the wings directly. They squeeze the thorax box, and its springy walls flip the wings up and down.' },
+    { t: 'A drinking straw', part: 'Shell_Proboscis', xray: 1, text: 'No jaws: the mouthparts form a long proboscis that uncoils into flowers and rolls back like a watch spring.' },
+    { t: 'Pump and store', part: 'CibarialPump', xray: 0.3, text: 'Muscles widen this pump in the head to suck nectar up the proboscis. It is then stored in the crop.' },
+    { t: 'Air for flight', part: 'Tracheae', xray: 0.3, text: 'Tracheae carry air from the spiracles straight into the flight muscles, and even out along the wing veins.' },
+  ],
+  'hexapoda+ant': [
+    { t: 'Head, mesosoma, gaster', part: null, xray: 1, text: 'An ant looks three-part, but its first abdominal segment joined the thorax (mesosoma). A thin petiole forms the waist.' },
+    { t: 'Elbowed antennae', part: 'Shell_Antennae', xray: 1, text: 'A long first segment and a sharp elbow let the ant tap the ground and smell trails and nestmates.' },
+    { t: 'The waist', part: 'Shell_Petiole', xray: 1, text: 'The petiole lets the gaster swing forward to spray or sting, and helps the ant squeeze through tunnels.' },
+    { t: 'A stomach for sharing', part: 'SocialStomach', xray: 0.3, text: 'Food in the crop is held behind a valve. The ant brings it back up to feed nestmates mouth-to-mouth.' },
+    { t: 'A big brain', part: 'Brain', xray: 0.3, text: 'Mushroom bodies on top of the brain handle smell, learning and memory: enough to follow trails and know nestmates.' },
+    { t: 'Chemical weapon', part: 'VenomGland', xray: 0.3, text: 'Carpenter ants have no sting. They spray formic acid from this gland through a nozzle at the gaster tip.' },
+  ],
+  'crustacea+crab': [
+    { t: 'A lobster, folded', part: null, xray: 1, text: 'A crab is built like a lobster with a wide carapace and the abdomen tucked forward under the body.' },
+    { t: 'The carapace', part: 'Shell_Carapace', xray: 1, text: 'This calcified shield covers the cephalothorax and roofs the gill chambers on both sides.' },
+    { t: 'Claws', part: 'Shell_Chelipeds', xray: 1, text: 'The first legs are chelipeds: pincers for feeding, defence and signalling to rivals.' },
+    { t: 'Gills in a chamber', part: 'Gills', xray: 0.3, text: 'Gill plates sit under the carapace edges. A paddle on a mouthpart pumps water over them.' },
+    { t: 'The folded abdomen', part: 'Shell_Apron', xray: 1, text: 'Underneath, the abdomen lies flat against the body: narrow in males, wide in females to carry eggs.' },
+    { t: 'One big ganglion', part: 'ThoracicGanglion', xray: 0.3, text: 'The nerve cord fused into one mass that coordinates the sideways walk of eight legs.' },
+  ],
 };
