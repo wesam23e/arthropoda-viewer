@@ -7,6 +7,11 @@ import { buildLobster } from './anatomy/crustacea.js';
 import { buildCentipede } from './anatomy/myriapoda.js';
 import { prepareTrilobite } from './anatomy/trilobitomorpha.js';
 import { addHexapodOrgans } from './anatomy/legacy.js';
+import { SUBPHYLA, SYSTEMS } from './data/subphyla.js';
+import { ORGANS, REGIONS, infoKey } from './data/anatomy-info.js';
+import { respDiagram } from './ui/diagrams.js';
+import { PinLayer } from './ui/pins.js';
+import { initCompare, initQuiz } from './ui/modals.js';
 
 // Where each model comes from (see ./anatomy):
 //  - BUILDERS: fully procedural animals with internal organs.
@@ -15,52 +20,14 @@ import { addHexapodOrgans } from './anatomy/legacy.js';
 const BUILDERS = { hexapoda: buildInsect, chelicerata: buildSpider, crustacea: buildLobster, myriapoda: buildCentipede };
 const PREPARE = { trilobitomorpha: prepareTrilobite };
 
-// 1. BIOLOGICAL DATA FOR ALL 5 SUBPHYLA
-const SUBPHYLA = {
-  hexapoda: {
-    name: "Hexapoda (Insects)", sub: "Insects",
-    glb: "./hexapoda.glb",
-    examples: ["Beetles", "Butterflies", "Ants", "Bees", "Grasshoppers"],
-    body: "Divided into 3 tagmata: Head (1 pair of antennae, compound eyes), Thorax (3 pairs / 6 walking legs + usually 2 pairs of wings), and Abdomen. Exoskeleton is made of tough chitin + cross-linked proteins with a waxy waterproof epicuticle.",
-    respiration: "Tracheal system: air enters through lateral pores called spiracles and travels directly to tissues through branching chitin-lined tubes (tracheae and tracheoles).",
-    excretion: "Malpighian tubules: slender blind-ended epithelial tubes extending from the midgut-hindgut junction into the hemolymph; they absorb nitrogenous waste and convert it into dry uric acid."
-  },
-  chelicerata: {
-    name: "Chelicerata", sub: "Spiders, scorpions, mites & horseshoe crabs",
-    glb: "./chelicerata.glb",
-    examples: ["Spiders", "Scorpions", "Ticks", "Mites", "Horseshoe Crabs"],
-    body: "Divided into 2 tagmata: Cephalothorax (prosoma) and Abdomen (opisthosoma). No antennae; has chelicerae (fangs/pincers), pedipalps, and 4 pairs (8) of walking legs. Exoskeleton is composed of sclerotized chitin.",
-    respiration: "Book lungs (folded leaf-like hemolymph-filled lamellae inside an air chamber) and/or tracheae in terrestrial spiders/scorpions; book gills in marine horseshoe crabs.",
-    excretion: "Malpighian tubules (endodermal blind tubules filtering hemolymph into the gut) paired with Coxal glands (sac-like nephridial organs opening at the base of the legs) that excrete guanine/uric acid."
-  },
-  crustacea: {
-    name: "Crustacea", sub: "Crabs, lobsters, shrimp & kin",
-    glb: "./crustacea.glb",
-    examples: ["Crabs", "Lobsters", "Shrimp", "Barnacles", "Woodlice"],
-    body: "Typically has a Cephalothorax (often covered by a hard carapace) and Abdomen, with 2 pairs of antennae, mandibles, and biramous (two-branched) appendages. Exoskeleton is heavily calcified—chitin reinforced with calcium carbonate (CaCO₃).",
-    respiration: "Feathery gills (branchiae) attached to thoracic appendages or inside gill chambers, allowing gas exchange directly with water.",
-    excretion: "Antennal glands (Green glands) or Maxillary glands: paired tubular structures at the base of the antennae/maxillae consisting of an end sac, labyrinth, and bladder that excrete ammonia."
-  },
-  myriapoda: {
-    name: "Myriapoda", sub: "Centipedes & millipedes",
-    glb: "./myriapoda.glb",
-    examples: ["Centipedes (Chilopoda)", "Millipedes (Diplopoda)"],
-    body: "Divided into 2 regions: a distinct Head (1 pair of antennae, mandibles, maxillae) and a long, multi-segmented Trunk with many leg pairs (1 pair/segment in centipedes; 2 pairs/diplosegment in millipedes). Made of flexible, non-waxy chitin (calcified in millipedes).",
-    respiration: "Tracheal system with paired spiracles along the trunk segments leading into branching air tubes.",
-    excretion: "Malpighian tubules: long, thin ectodermal/endodermal tubules bathed in hemolymph that empty uric acid or ammonia waste into the hindgut."
-  },
-  trilobitomorpha: {
-    name: "Trilobitomorpha (Extinct)", sub: "Extinct Paleozoic marine arthropods",
-    glb: "./trilobitomorpha.glb",
-    examples: ["Trilobites (e.g., Elrathia, Phacops, Paradoxides)"],
-    body: "Flattened oval body divided longitudinally into 3 lobes (axial lobe + 2 pleural lobes) and transversely into Cephalon (head with 1 pair of antennae), segmented Thorax, and Pygidium (tail). Exoskeleton was chitin heavily mineralized with calcite (CaCO₃).",
-    respiration: "Gill branches (exopodites): delicate filamentous gill combs on the upper branch of their biramous legs used for aquatic respiration.",
-    excretion: "Inferred Nephridia / Coxal-type segmental glands located near the limb bases that filtered coelomic/hemolymph fluid into the surrounding seawater."
-  }
-};
-
 const $ = (id) => document.getElementById(id);
-const XRAY_PICK_MAX = 0.6;                       // organs can be hovered once the shell is below 60% opacity
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = {                                        // tiny per-browser UI prefs; never required
+  get(k, d) { try { const v = localStorage.getItem('arthro.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('arthro.' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+};
+const XRAY_PICK_MAX = 0.6;                             // organs can be hovered once the shell is below 60% opacity
+const XRAY_ON = 0.3;                                   // opacity the X-ray toggle / organ list jumps to
 const DEFAULT_VIEW = [3, 2.5, 4];
 
 // 2. THREE.JS SCENE SETUP
@@ -71,28 +38,57 @@ camera.position.set(...DEFAULT_VIEW);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-container.appendChild(renderer.domElement);
+container.prepend(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.minDistance = 1.5;
 controls.maxDistance = 14;
+controls.autoRotateSpeed = 1.6;
 
-// Lighting: neutral key + fill, warm sand rim from behind so dark shells keep a crisp silhouette on the olive backdrop
-scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+// Lighting: neutral key + fill, cool-blue and warm-amber rims from behind so dark shells keep a crisp silhouette on the slate backdrop
+scene.add(new THREE.HemisphereLight(0xdfe8f5, 0x1a1f26, 0.75));
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.9);
 dirLight.position.set(5, 8, 5);
 scene.add(dirLight);
-const rimLight = new THREE.DirectionalLight(0xf0e5db, 1.0);
+const rimLight = new THREE.DirectionalLight(0x9cc4ff, 1.25);
 rimLight.position.set(-5, 3, -5);
 scene.add(rimLight);
-const underLight = new THREE.DirectionalLight(0xf0e5db, 0.35);
+const rimWarm = new THREE.DirectionalLight(0xe5b96b, 0.8);
+rimWarm.position.set(5, 2, -6);
+scene.add(rimWarm);
+const underLight = new THREE.DirectionalLight(0xbfd0e6, 0.3);
 underLight.position.set(0, -6, 2);
 scene.add(underLight);
+
+// Perspective floor grid: one plane with a procedural anti-aliased grid that fades out radially
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2),
+  new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uMinor: { value: new THREE.Color(0x8fa3b8) }, uMajor: { value: new THREE.Color(0xe5b96b) } },
+    vertexShader: 'varying vec2 vXZ; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `
+      uniform vec3 uMinor; uniform vec3 uMajor; varying vec2 vXZ;
+      float gridLine(vec2 p, float s){ vec2 g = abs(fract(p / s - 0.5) - 0.5) / fwidth(p / s); return 1.0 - min(min(g.x, g.y), 1.0); }
+      void main(){
+        float fade = 1.0 - smoothstep(1.2, 6.5, length(vXZ));
+        float minor = gridLine(vXZ, 0.25) * 0.10;
+        float major = gridLine(vXZ, 1.0) * 0.22;
+        float glow = (1.0 - smoothstep(0.0, 2.2, length(vXZ))) * 0.06;   // soft pool of light under the specimen
+        vec3 col = mix(uMinor, uMajor, major > minor ? 0.35 : 0.0);
+        gl_FragColor = vec4(col, (max(minor, major) + glow) * fade);
+      }`,
+  }),
+);
+floor.renderOrder = -1;
+scene.add(floor);
 
 const gltfLoader = new GLTFLoader();
 const currentGroup = new THREE.Group();
 scene.add(currentGroup);
+const pins = new PinLayer($('pin-lines'), $('pins'));
 
 // Smooth camera moves (tab switch / "Reset view"); any user drag cancels them
 const camGoal = { pos: null, active: false };
@@ -127,7 +123,9 @@ function createPlaceholder(key) {
 let loadId = 0;            // guards against a slow .glb finishing after the user switched tabs
 let currentKey = null;
 let organMeshes = [];      // pickable internal organs of the current model
+let shellMeshes = [];      // pickable exoskeleton regions (bristle instances excluded)
 let ready = false;         // a model is on screen
+const layerState = { exoskeleton: true };   // Layers menu: which parts are visible
 
 function disposeTree(root) {
   root.traverse((o) => {
@@ -137,13 +135,16 @@ function disposeTree(root) {
   });
 }
 function clearModel() {
-  hoverOrgan(null);
+  setHover(null);
+  setLocked(null);
+  pins.clear();
   while (currentGroup.children.length) {
     const old = currentGroup.children[0];
     currentGroup.remove(old);
     disposeTree(old);
   }
   organMeshes = [];
+  shellMeshes = [];
   ready = false;
 }
 
@@ -155,10 +156,13 @@ function frameBox(model) {
   return box.isEmpty() ? new THREE.Box3().setFromObject(model) : box;
 }
 
+const isOrgan = (o) => o.name.startsWith('Organ_');
+
 function showModel(model, key, data, legacyGlb) {
   const box = frameBox(model);
   // The legacy beetle .glb was modeled without insides: add procedural organs so X-ray has something to show
   if (legacyGlb && key === 'hexapoda') addHexapodOrgans(model, box.clone());
+  pins.build(model, data.pins);                       // anchors are parented to the model, so they follow centring/scaling
   const size = box.getSize(new THREE.Vector3()).length();
   const center = box.getCenter(new THREE.Vector3());
   model.position.sub(center);
@@ -169,16 +173,27 @@ function showModel(model, key, data, legacyGlb) {
   model.traverse((child) => {
     if (!child.isMesh || !child.material) return;
     child.material = child.material.clone();
-    const organ = child.name.startsWith('Organ_');
+    const organ = isOrgan(child);
     child.material.transparent = !organ;             // organs stay opaque so a faded shell never draws over them
     if (organ) organMeshes.push(child);
+    else if (!child.isInstancedMesh) shellMeshes.push(child);
   });
   currentGroup.add(holder);
-  xrayShown = xrayTarget = parseFloat($('xray').value);
+  placeFloor(holder);
+  resetLayers();
+  xrayShown = xrayTarget = parseFloat(xrayInput.value);
   applyOpacity(xrayShown);
+  fillOrganList();
   ready = true;
   setStatus(null);
   flyTo(model.userData.view ?? DEFAULT_VIEW);
+}
+
+function placeFloor(root) {
+  root.updateMatrixWorld(true);
+  const b = new THREE.Box3();
+  root.traverse((o) => { if (o.isMesh && !o.userData.noFrame) b.expandByObject(o, false); });
+  floor.position.y = b.isEmpty() ? -1 : b.min.y - 0.04;
 }
 
 function setStatus(text, loading = false) {
@@ -187,26 +202,65 @@ function setStatus(text, loading = false) {
   if (text == null) {                                // ready: contextual hint
     const data = SUBPHYLA[currentKey];
     const hint = organMeshes.length && xrayTarget <= XRAY_PICK_MAX
-      ? 'hover an organ to identify it'
-      : 'drag to rotate, scroll to zoom, lower X-ray to see inside';
-    text = `${data.name} — ${hint}`;
+      ? 'hover an organ to inspect it, click to lock'
+      : 'hover a region to inspect · lower X-ray to see inside';
+    text = `${data.name.split(' (')[0]} · ${hint}`;
   }
   $('status-text').textContent = text;
 }
 
+// ---------------------------------------------------------------- side panel
 function fillPanel(data) {
   const [title] = data.name.split(' (');
   $('title').textContent = title;
-  $('subtitle').textContent = data.sub || '';
+  $('subtitle').innerHTML = `<b>${esc(data.taxon)}</b><span>${esc(data.species)}</span>`;
+  $('tagmata').replaceChildren(...data.tagmata.map((t) => Object.assign(document.createElement('span'), { className: 'tag', textContent: t })));
   $('body-plan').textContent = data.body;
   $('respiration').textContent = data.respiration;
+  $('resp-diagram').innerHTML = respDiagram(data.respType);
   $('excretion').textContent = data.excretion;
+  $('example-note').textContent = '';
   $('examples').replaceChildren(...data.examples.map((e) => {
-    const b = document.createElement('span');
-    b.className = 'badge';
-    b.textContent = e;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.setAttribute('role', 'listitem');
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = (e === data.model ? '<i class="model-dot" title="Shown in 3D"></i>' : '') + esc(e);
+    b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      $('examples').querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', String(on));
+      $('example-note').textContent = on ? data.exampleFacts?.[e] ?? '' : '';
+    });
     return b;
   }));
+  $('organ-list').replaceChildren();
+}
+
+function fillOrganList() {
+  const seen = new Map();
+  for (const m of organMeshes) {
+    const k = infoKey(m.name);
+    if (!seen.has(k)) seen.set(k, m);
+  }
+  $('organ-list').replaceChildren(...[...seen.entries()].map(([k, m]) => {
+    const info = describe(m);
+    const sys = SYSTEMS[info.system] || SYSTEMS.other;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.key = k;
+    b.innerHTML = `<i class="sys-dot" style="color:${sys.color}"></i>${esc(info.label)}<span class="sys-name">${esc(sys.label)}</span>`;
+    b.addEventListener('click', () => {
+      if (xrayTarget > XRAY_PICK_MAX) setXray(XRAY_ON);
+      setLayer(info.system, true);
+      setLocked(locked === m ? null : m);
+    });
+    li.appendChild(b);
+    return li;
+  }));
+  if (!seen.size) $('organ-list').innerHTML = '<li class="hint">This model has no separate organ meshes.</li>';
 }
 
 async function loadSubphylum(key) {
@@ -238,11 +292,14 @@ async function loadSubphylum(key) {
     clearModel();
     const stand = createPlaceholder(key);
     currentGroup.add(stand);
-    stand.traverse((c) => { if (c.isMesh && c.name.startsWith('Organ_')) organMeshes.push(c); });
-    xrayShown = xrayTarget = parseFloat($('xray').value);
+    stand.traverse((c) => { if (!c.isMesh) return; (isOrgan(c) ? organMeshes : shellMeshes).push(c); });
+    placeFloor(stand);
+    resetLayers();
+    xrayShown = xrayTarget = parseFloat(xrayInput.value);
     applyOpacity(xrayShown);
+    fillOrganList();
     ready = true;
-    setStatus(`Could not load ${data.glb} — showing a stand-in`);
+    setStatus(`Could not load ${data.glb}. Showing a stand-in.`);
     flyTo(DEFAULT_VIEW);
   }
 }
@@ -251,7 +308,7 @@ async function loadSubphylum(key) {
 let xrayTarget = 1, xrayShown = 1;
 function applyOpacity(opacity) {
   currentGroup.traverse((child) => {
-    if (child.isMesh && !child.name.startsWith('Organ_')) {
+    if (child.isMesh && !isOrgan(child)) {
       const mat = child.material;
       const o = opacity * (mat.userData.baseOpacity ?? 1);   // wings etc. stay translucent at 100%
       const transparent = o < 0.999;
@@ -261,61 +318,233 @@ function applyOpacity(opacity) {
     }
   });
 }
-const xrayInput = $('xray');
-function applyXray(val) {
-  xrayTarget = parseFloat(val);
-  $('xray-val').textContent = `${Math.round(xrayTarget * 100)}%`;
-  xrayInput.style.setProperty('--p', `${((xrayTarget - xrayInput.min) / (xrayInput.max - xrayInput.min)) * 100}%`);
+const xrayInput = $('xray'), xrayInput2 = $('xray2');
+let lastXrayOn = XRAY_ON;
+function setXray(val) {
+  xrayTarget = Math.min(1, Math.max(0.1, parseFloat(val)));
+  if (xrayTarget <= XRAY_PICK_MAX) lastXrayOn = xrayTarget;
+  const pct = `${Math.round(xrayTarget * 100)}%`;
+  for (const [inp, out] of [[xrayInput, $('xray-val')], [xrayInput2, $('xray2-val')]]) {
+    if (parseFloat(inp.value) !== xrayTarget) inp.value = xrayTarget;
+    out.textContent = pct;
+    inp.style.setProperty('--p', `${((xrayTarget - inp.min) / (inp.max - inp.min)) * 100}%`);
+  }
+  $('xray-toggle').setAttribute('aria-pressed', String(xrayTarget <= XRAY_PICK_MAX));
   if (ready) setStatus(null);
 }
-xrayInput.addEventListener('input', (e) => applyXray(e.target.value));
-applyXray(xrayInput.value);
+xrayInput.addEventListener('input', (e) => setXray(e.target.value));
+xrayInput2.addEventListener('input', (e) => setXray(e.target.value));
+$('xray-toggle').addEventListener('click', toggleXray);
+function toggleXray() { setXray(xrayTarget <= XRAY_PICK_MAX ? 1 : lastXrayOn); }
+setXray(xrayInput.value);
 
-// 5b. ORGAN HOVER: highlight the organ under the cursor, name it, and light up its side-panel card
+// ---------------------------------------------------------------- anatomy layers
+const layersBtn = $('layers-btn'), layersMenu = $('layers-menu');
+function presentSystems() { return [...new Set(organMeshes.map((m) => describe(m).system))]; }
+function resetLayers() {
+  for (const k of Object.keys(layerState)) delete layerState[k];
+  layerState.exoskeleton = true;
+  presentSystems().forEach((s) => { layerState[s] = true; });
+  applyLayers();
+  buildLayersMenu();
+}
+function setLayer(sys, on) {
+  if (!(sys in layerState)) return;
+  layerState[sys] = on;
+  applyLayers();
+  const cb = layersMenu.querySelector(`input[data-sys="${sys}"]`);
+  if (cb) cb.checked = on;
+}
+function applyLayers() {
+  shellMeshes.forEach((m) => { m.visible = layerState.exoskeleton; });
+  currentGroup.traverse((o) => { if (o.isInstancedMesh) o.visible = layerState.exoskeleton; });   // bristles go with the shell
+  organMeshes.forEach((m) => { m.visible = layerState[describe(m).system] !== false; });
+  if (hovered && !hovered.visible) setHover(null);
+  if (locked && !locked.visible) setLocked(null);
+}
+function buildLayersMenu() {
+  const row = (sys, label, color) => `<label class="layer-row"><input type="checkbox" data-sys="${sys}" ${layerState[sys] ? 'checked' : ''}/>${esc(label)}<i class="sys-dot" style="color:${color}"></i></label>`;
+  const systems = presentSystems();
+  layersMenu.innerHTML = `<h5>Outer</h5>${row('exoskeleton', 'Exoskeleton & appendages', SYSTEMS.exoskeleton.color)}
+    <h5>Internal organs</h5>${systems.length ? systems.map((s) => row(s, (SYSTEMS[s] || SYSTEMS.other).label, (SYSTEMS[s] || SYSTEMS.other).color)).join('') : '<span class="layer-row disabled">No organ meshes in this model</span>'}`;
+}
+layersMenu.addEventListener('change', (e) => { const cb = e.target.closest('input[data-sys]'); if (cb) setLayer(cb.dataset.sys, cb.checked); });
+layersBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleLayers(layersMenu.hidden); });
+function toggleLayers(open) { layersMenu.hidden = !open; layersBtn.setAttribute('aria-expanded', String(open)); }
+document.addEventListener('click', (e) => { if (!layersMenu.hidden && !e.target.closest('.pop-wrap')) toggleLayers(false); });
+
+// ---------------------------------------------------------------- organ / region inspector
+/** Everything the tooltip + inspector need about a mesh. */
+function describe(mesh) {
+  const k = infoKey(mesh.name);
+  if (isOrgan(mesh)) {
+    const base = mesh.userData.info || { label: k.replace(/_/g, ' '), system: 'other', note: '' };
+    const d = ORGANS[currentKey]?.[k] || {};
+    return { kind: 'organ', key: k, label: d.label || base.label, system: d.system || base.system || 'other', note: base.note, ...pick(d) };
+  }
+  const d = REGIONS[currentKey]?.[k] || REGIONS[currentKey]?.[mesh.parent?.name && infoKey(mesh.parent.name)];
+  const label = d?.label || k.replace(/^(Shell|Tril|Spider|Crab|Cent|Hexapod)_/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+  return { kind: 'region', key: k, label, system: d?.system || 'exoskeleton', note: '', ...pick(d || {}) };
+}
+const pick = (d) => ({ what: d.what, how: d.how, links: d.links, role: d.role, inferred: d.inferred });
+
+const tipEl = $('tip'), insp = $('inspector');
+const cardOf = { respiration: $('card-respiration'), excretion: $('card-excretion'), exoskeleton: $('card-body') };
+let hovered = null, locked = null;
+
+function glow(mesh, on) {
+  if (!mesh?.material) return;
+  const m = mesh.material;
+  if (isOrgan(mesh)) { m.emissiveIntensity = on ? 1.5 : m.userData.baseGlow ?? 0.35; return; }
+  if (!m.emissive) return;
+  if (on) { m.userData.emis ??= m.emissive.getHex(); m.userData.emisI ??= m.emissiveIntensity; m.emissive.setHex(0xe5b96b); m.emissiveIntensity = 0.28; }
+  else if (m.userData.emis !== undefined) { m.emissive.setHex(m.userData.emis); m.emissiveIntensity = m.userData.emisI; }
+}
+function syncGlow() {
+  [...organMeshes, ...shellMeshes].forEach((m) => glow(m, m === hovered || m === locked));
+}
+
+function setHover(mesh, ev) {
+  if (mesh !== hovered) {
+    hovered = mesh;
+    syncGlow();
+    if (!locked) { showInspector(mesh); highlightCard(mesh); }
+  }
+  renderer.domElement.classList.toggle('pointing', !!mesh);
+  if (!mesh) { tipEl.style.display = 'none'; return; }
+  const info = describe(mesh), sys = SYSTEMS[info.system] || SYSTEMS.other;
+  tipEl.innerHTML = `<b>${esc(info.label)}</b><span class="sys" style="color:${sys.color}"><i></i>${esc(sys.label)}</span>${locked ? '' : '<span class="tip-hint">Click to lock the inspector card</span>'}`;
+  tipEl.style.borderLeftColor = sys.color;
+  tipEl.style.display = 'block';
+  if (ev) {
+    const pad = 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;   // keep the tooltip on screen
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - pad;
+    tipEl.style.left = Math.max(8, x) + 'px';
+    tipEl.style.top = Math.max(8, y) + 'px';
+  }
+}
+function setLocked(mesh) {
+  locked = mesh;
+  insp.classList.toggle('locked', !!mesh);
+  $('insp-lock').setAttribute('aria-pressed', String(!!mesh));
+  syncGlow();
+  const key = mesh && isOrgan(mesh) ? infoKey(mesh.name) : null;
+  $('organ-list').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.key === key));
+  if (mesh) { showInspector(mesh); highlightCard(mesh); insp.classList.remove('collapsed'); $('insp-collapse').setAttribute('aria-expanded', 'true'); }
+  else { highlightCard(hovered); if (hovered) showInspector(hovered); }
+}
+let shownMesh = null;   // the card keeps showing the last thing inspected, so you can move the cursor over to read it
+function showInspector(mesh) {
+  if (!mesh) return;                                  // keep the last item instead of blanking the card
+  shownMesh = mesh;
+  const info = describe(mesh), sys = SYSTEMS[info.system] || SYSTEMS.other;
+  insp.classList.add('has-item');
+  $('insp-sys').innerHTML = `<i class="sys-dot" style="color:${sys.color}"></i>${esc(sys.label)} · ${info.kind === 'organ' ? 'Organ' : 'Region'}`;
+  $('insp-sys').style.color = sys.color;
+  $('insp-title').textContent = info.label;
+  $('insp-empty').hidden = true;
+  $('insp-content').hidden = false;
+  const name = SUBPHYLA[currentKey].name.split(' (')[0];
+  $('insp-what').textContent = info.what || (info.note ? `${info.note}.` : `Part of the ${name} ${info.kind === 'organ' ? 'internal anatomy' : 'exoskeleton'}.`);
+  $('insp-how').replaceChildren(...(info.how?.length ? info.how : [info.note || 'See the panel cards for how this system works.']).map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+  $('insp-links').textContent = info.links || '—';
+  $('insp-role').textContent = info.role || '—';
+  $('insp-note').hidden = !info.inferred;
+  $('insp-body').scrollTop = 0;
+}
+function resetInspector() {
+  shownMesh = null;
+  insp.classList.remove('has-item');
+  $('insp-sys').textContent = 'Inspector'; $('insp-sys').style.color = '';
+  $('insp-title').textContent = 'Hover the specimen';
+  $('insp-empty').hidden = false;
+  $('insp-content').hidden = true;
+}
+function highlightCard(mesh) {
+  Object.values(cardOf).forEach((c) => c.classList.remove('hl'));
+  $('card-internal').classList.remove('hl');
+  if (!mesh) return;
+  const s = describe(mesh).system;
+  (cardOf[s] || (isOrgan(mesh) ? $('card-internal') : null))?.classList.add('hl');
+}
+$('insp-lock').addEventListener('click', () => setLocked(locked ? null : shownMesh));
+$('insp-collapse').addEventListener('click', () => {
+  const c = insp.classList.toggle('collapsed');
+  $('insp-collapse').setAttribute('aria-expanded', String(!c));
+});
+let cardMode = store.get('cardMode', true);
+function setCardMode(on) {
+  cardMode = on;
+  document.body.classList.toggle('card-mode-off', !on);
+  $('insp-mode').setAttribute('aria-pressed', String(on));
+  store.set('cardMode', on);
+}
+$('insp-mode').addEventListener('click', () => setCardMode(!cardMode));
+setCardMode(cardMode);
+
+// Picking: organs first while in X-ray, otherwise whatever surface is under the cursor
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
-const tipEl = $('tip');
-const cardOf = { respiration: $('card-respiration'), excretion: $('card-excretion') };
-let hovered = null;
-function hoverOrgan(mesh, ev) {
-  if (hovered && hovered !== mesh) hovered.material.emissiveIntensity = hovered.material.userData.baseGlow ?? 0.35;
-  Object.values(cardOf).forEach((c) => c.classList.remove('hl'));
-  hovered = mesh;
-  if (!mesh) { tipEl.style.display = 'none'; return; }
-  mesh.material.emissiveIntensity = 1.4;
-  const info = mesh.userData.info || { label: mesh.name.replace('Organ_', '').replace(/_/g, ' '), note: '' };
-  cardOf[info.system]?.classList.add('hl');
-  tipEl.innerHTML = `<b>${info.label}</b>${info.note || ''}`;
-  tipEl.style.display = 'block';
-  const pad = 14, w = tipEl.offsetWidth, h = tipEl.offsetHeight;   // keep the tooltip on screen
-  let x = ev.clientX + pad, y = ev.clientY + pad;
-  if (x + w > window.innerWidth - 8) x = ev.clientX - w - pad;
-  if (y + h > window.innerHeight - 8) y = ev.clientY - h - pad;
-  tipEl.style.left = Math.max(8, x) + 'px';
-  tipEl.style.top = Math.max(8, y) + 'px';
-}
-function pickOrgan(ev) {
+function pickAt(clientX, clientY) {
+  if (!ready) return null;
   const r = renderer.domElement.getBoundingClientRect();
-  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(organMeshes, false)[0];
-  hoverOrgan(hit ? hit.object : null, ev);
+  const vis = (list) => list.filter((m) => m.visible);
+  if (xrayShown <= XRAY_PICK_MAX) {
+    const o = raycaster.intersectObjects(vis(organMeshes), false)[0];
+    if (o) return o.object;
+    return raycaster.intersectObjects(vis(shellMeshes), false)[0]?.object ?? null;
+  }
+  return raycaster.intersectObjects(vis([...shellMeshes, ...organMeshes]), false)[0]?.object ?? null;
 }
+let pendingMove = null;                                // raycast at most once per frame
 renderer.domElement.addEventListener('pointermove', (ev) => {
   if (ev.pointerType === 'touch') return;
-  if (ev.buttons || xrayShown > XRAY_PICK_MAX || !organMeshes.length) { if (hovered) hoverOrgan(null); return; }
-  pickOrgan(ev);
+  if (ev.buttons) { if (hovered) setHover(null); return; }
+  pendingMove = { x: ev.clientX, y: ev.clientY, ev };
 });
-renderer.domElement.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') hoverOrgan(null); });
-// Touch has no hover: a short tap identifies an organ instead (drags still orbit)
-let tapStart = null;
-renderer.domElement.addEventListener('pointerdown', (ev) => { tapStart = ev.pointerType === 'touch' ? { x: ev.clientX, y: ev.clientY, t: performance.now() } : null; hoverOrgan(null); });
+renderer.domElement.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') { pendingMove = null; setHover(null); } });
+// Click (or tap) locks the card on a structure; clicking empty space unlocks. Drags still orbit.
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (ev) => { downAt = { x: ev.clientX, y: ev.clientY, t: performance.now() }; });
 renderer.domElement.addEventListener('pointerup', (ev) => {
-  if (!tapStart) return;
-  const moved = Math.hypot(ev.clientX - tapStart.x, ev.clientY - tapStart.y), quick = performance.now() - tapStart.t < 350;
-  tapStart = null;
-  if (moved < 8 && quick && xrayShown <= XRAY_PICK_MAX && organMeshes.length) pickOrgan(ev);
+  if (!downAt) return;
+  const moved = Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y), quick = performance.now() - downAt.t < 450;
+  downAt = null;
+  if (moved > 5 || !quick) return;
+  const hit = pickAt(ev.clientX, ev.clientY);
+  if (ev.pointerType === 'touch') setHover(hit, ev);
+  setLocked(hit && hit !== locked ? hit : null);
 });
+
+// ---------------------------------------------------------------- view controls
+$('reset-view').addEventListener('click', () => flyTo(currentView()));
+let autoRotate = false;
+function setAutoRotate(on) { autoRotate = on; controls.autoRotate = on; $('auto-rotate').setAttribute('aria-pressed', String(on)); }
+$('auto-rotate').addEventListener('click', () => setAutoRotate(!autoRotate));
+function setLabels(on) {
+  pins.visible = on;
+  container.classList.toggle('pins-off', !on);
+  $('labels-toggle').setAttribute('aria-pressed', String(on));
+  store.set('labels', on);
+}
+$('labels-toggle').addEventListener('click', () => setLabels(!pins.visible));
+setLabels(store.get('labels', true));
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') flyTo(currentView());
+  else if (k === 'l') setLabels(!pins.visible);
+  else if (k === 'a') setAutoRotate(!autoRotate);
+  else if (k === 'x') toggleXray();
+  else if (k === 'i') setCardMode(!cardMode);
+  else if (k === 'escape') { if (!layersMenu.hidden) toggleLayers(false); else setLocked(null); }
+});
+function currentView() { return currentGroup.children[0]?.children[0]?.userData.view ?? DEFAULT_VIEW; }
 
 // 6. TOP TABS (accessible tablist: arrow keys / Home / End, #hash deep link)
 const tabsEl = $('tabs');
@@ -326,6 +555,7 @@ const tabBtns = keys.map((key) => {
   btn.className = 'tab';
   btn.id = `tab-${key}`;
   btn.setAttribute('role', 'tab');
+  btn.setAttribute('aria-controls', 'info-panel');
   btn.textContent = key.charAt(0).toUpperCase() + key.slice(1);
   btn.addEventListener('click', () => selectTab(key));
   tabsEl.appendChild(btn);
@@ -341,6 +571,7 @@ function selectTab(key, focus = false) {
   });
   if (key === currentKey) return;
   history.replaceState(null, '', `#${key}`);
+  resetInspector();
   loadSubphylum(key);
 }
 tabsEl.addEventListener('keydown', (e) => {
@@ -350,22 +581,29 @@ tabsEl.addEventListener('keydown', (e) => {
   e.preventDefault();
   selectTab(keys[next], true);
 });
+window.addEventListener('hashchange', () => { const k = location.hash.slice(1); if (keys.includes(k)) selectTab(k); });
 
-$('reset-view').addEventListener('click', () => flyTo(currentView()));
-window.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey && !/input|textarea|select/i.test(e.target.tagName)) flyTo(currentView());
-});
-function currentView() { return currentGroup.children[0]?.children[0]?.userData.view ?? DEFAULT_VIEW; }
+// Modals
+$('compare-btn').addEventListener('click', initCompare($('compare-modal'), () => currentKey, (k) => selectTab(k)));
+$('quiz-btn').addEventListener('click', initQuiz($('quiz-modal'), (k) => selectTab(k)));
 
 // Resize & render loop
+let vw = 1, vh = 1;
 new ResizeObserver(() => {
   const w = container.clientWidth, h = container.clientHeight;
   if (!w || !h) return;
+  vw = w; vh = h;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
 }).observe(container);
 
+const ORIGIN = new THREE.Vector3();
+function inspectorRect() {
+  if (!cardMode || !pins.visible || insp.offsetParent === null) return null;
+  const c = container.getBoundingClientRect(), r = insp.getBoundingClientRect();
+  return { left: r.left - c.left, top: r.top - c.top, right: r.right - c.left, bottom: r.bottom - c.top };
+}
 let lastT = performance.now();
 function animate() {
   requestAnimationFrame(animate);
@@ -373,7 +611,7 @@ function animate() {
   if (camGoal.active) {
     const k = 1 - Math.exp(-dt * 6);
     camera.position.lerp(camGoal.pos, k);
-    controls.target.lerp(new THREE.Vector3(), k);
+    controls.target.lerp(ORIGIN, k);
     if (camera.position.distanceTo(camGoal.pos) < 0.01) camGoal.active = false;
   }
   controls.update();
@@ -381,8 +619,9 @@ function animate() {
     xrayShown += (xrayTarget - xrayShown) * (1 - Math.exp(-dt * 14));   // frame-rate independent ease (~0.2s)
     applyOpacity(xrayShown);
   } else if (xrayShown !== xrayTarget) { xrayShown = xrayTarget; applyOpacity(xrayShown); }
-  if (hovered && xrayShown > XRAY_PICK_MAX) hoverOrgan(null);
+  if (pendingMove) { const p = pendingMove; pendingMove = null; setHover(pickAt(p.x, p.y), p.ev); }
   renderer.render(scene, camera);
+  pins.update(camera, vw, vh, ORIGIN, xrayShown, XRAY_PICK_MAX, inspectorRect());
 }
 
 const initial = keys.includes(location.hash.slice(1)) ? location.hash.slice(1) : keys[0];

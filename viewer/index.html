@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#14150f" />
+  <meta name="theme-color" content="#0f1419" />
   <title>Arthropoda 3D Explorer</title>
-  <link rel="icon" href="data:," />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%23e5b96b'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./viewer.css" />
 
   <!-- Three.js Import Map -->
@@ -21,45 +21,172 @@
 <body>
 
   <header class="topbar">
-    <h1><span class="mark" aria-hidden="true"></span>Arthropoda <span class="thin">3D Explorer</span></h1>
+    <h1 class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2.5l11.7 6.75v13.5L16 29.5 4.3 22.75V9.25z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <ellipse cx="16" cy="12.2" rx="2.6" ry="2.2" fill="currentColor"/>
+        <ellipse cx="16" cy="18.6" rx="3.6" ry="4.6" fill="currentColor"/>
+        <path d="M13 16.5l-4-2M13 19l-4.4.6M13.4 21.6l-3.6 2.6M19 16.5l4-2M19 19l4.4.6M18.6 21.6l3.6 2.6M14.8 10.4l-2-3.2M17.2 10.4l2-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+      </svg>
+      <span>Arthropoda <span class="thin">3D Explorer</span></span>
+    </h1>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Subphylum"></nav>
+    <div class="topbar-end" aria-hidden="true"></div>
   </header>
 
   <main>
     <section id="viewer-container" aria-label="3D specimen viewer">
+      <svg id="pin-lines" aria-hidden="true"></svg>
+      <div id="pins" aria-hidden="true"></div>
+
       <div id="status" role="status" aria-live="polite"><i class="dot" aria-hidden="true"></i><span id="status-text">Loading 3D specimen…</span></div>
       <div id="tip" role="tooltip"></div>
-      <div class="controls">
-        <label for="xray">X-ray</label>
-        <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" aria-describedby="xray-val" />
-        <output id="xray-val" for="xray">100%</output>
-        <button type="button" id="reset-view" title="Reset camera (R)">Reset view</button>
+
+      <!-- Active Organ Inspector (pinned card) -->
+      <section id="inspector" class="inspector glass" aria-label="Active organ inspector" aria-live="polite">
+        <header class="insp-head">
+          <span class="sys-tag" id="insp-sys">Inspector</span>
+          <h3 id="insp-title">Hover the specimen</h3>
+          <div class="insp-actions">
+            <button type="button" class="icon-btn sm" id="insp-lock" aria-pressed="false" title="Lock this card (or click a structure)">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none"/></svg>
+            </button>
+            <button type="button" class="icon-btn sm" id="insp-collapse" aria-expanded="true" title="Collapse card">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="insp-body" id="insp-body">
+          <p class="insp-empty" id="insp-empty">Move the cursor over a body region to inspect it. Lower the X-ray slider below 60% to reach the internal organs. <b>Click</b> to lock the card.</p>
+          <div id="insp-content" hidden>
+            <section><h4>What it is</h4><p id="insp-what"></p></section>
+            <section><h4>How it works</h4><ol id="insp-how"></ol></section>
+            <section><h4>Key structures &amp; connections</h4><p id="insp-links"></p></section>
+            <section><h4>Adaptive role</h4><p id="insp-role"></p></section>
+            <p class="insp-note" id="insp-note" hidden>Soft anatomy inferred from living relatives and rare fossils.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom-left control bar -->
+      <div class="controls glass" id="controls">
+        <div class="ctl xray-ctl">
+          <button type="button" class="chip-btn" id="xray-toggle" aria-pressed="false" title="Toggle X-ray (X)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none"/><path d="M10 3.5v13M3.5 10h13" stroke-dasharray="1.6 1.8"/></svg>X-ray
+          </button>
+          <label class="sr-only" for="xray">Shell opacity</label>
+          <input type="range" id="xray" min="0.1" max="1" step="0.05" value="1" aria-describedby="xray-val" />
+          <output id="xray-val" class="pct" for="xray">100%</output>
+        </div>
+        <span class="ctl-sep" aria-hidden="true"></span>
+        <button type="button" class="icon-btn" id="reset-view" title="Reset view (R)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 106-6H7" fill="none"/><path d="M8.5 1.5L6 4l2.5 2.5" fill="none"/></svg><span>Reset</span>
+        </button>
+        <button type="button" class="icon-btn" id="auto-rotate" aria-pressed="false" title="Auto-rotate 360° (A)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="10" rx="7.5" ry="3.2" fill="none"/><path d="M14.5 5.8l2.6 1.6-1.4 2.7" fill="none"/></svg><span>360°</span>
+        </button>
+        <button type="button" class="icon-btn" id="labels-toggle" aria-pressed="true" title="Show / hide labels (L)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="5" cy="14" r="2"/><path d="M6.5 12.5L11 7h6" fill="none"/></svg><span>Labels</span>
+        </button>
+        <div class="pop-wrap">
+          <button type="button" class="icon-btn" id="layers-btn" aria-expanded="false" aria-controls="layers-menu" title="Anatomy layers">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l7 4-7 4-7-4z" fill="none"/><path d="M3 10.5l7 4 7-4M3 14l7 4 7-4" fill="none"/></svg><span>Layers</span>
+          </button>
+          <div class="popover" id="layers-menu" hidden></div>
+        </div>
+        <button type="button" class="icon-btn" id="insp-mode" aria-pressed="true" title="Pinned inspector card on/off (I). Off = hover tooltip only">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" fill="none"/><path d="M6 8h8M6 11h5" fill="none"/></svg><span>Card</span>
+        </button>
       </div>
     </section>
 
     <aside id="info-panel" aria-label="Biology notes">
       <header class="panel-head">
+        <p class="eyebrow">Subphylum</p>
         <h2 id="title">Hexapoda</h2>
         <p id="subtitle"></p>
+        <div id="examples" class="chips" role="list"></div>
+        <p id="example-note" class="example-note"></p>
       </header>
-      <section class="card">
-        <h3>3D Model &amp; Real Examples</h3>
-        <div id="examples"></div>
-      </section>
-      <section class="card">
-        <h3>Body Plan &amp; Composition</h3>
-        <p id="body-plan"></p>
-      </section>
-      <section class="card" id="card-respiration">
-        <h3>Respiratory System <span>How it breathes</span></h3>
-        <p id="respiration"></p>
-      </section>
-      <section class="card" id="card-excretion">
-        <h3>Excretory System <span>Name &amp; structure</span></h3>
-        <p id="excretion"></p>
-      </section>
+
+      <div class="accordion">
+        <details class="card" id="card-body" open>
+          <summary>
+            <span class="card-ic"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="5" rx="2.6" ry="2.2"/><ellipse cx="10" cy="9.6" rx="3" ry="2.2"/><ellipse cx="10" cy="15" rx="3.4" ry="3"/></svg></span>
+            <span class="card-t">Body Plan &amp; Morphology</span><i class="chev" aria-hidden="true"></i>
+          </summary>
+          <div class="card-body">
+            <div id="tagmata" class="tags"></div>
+            <p id="body-plan"></p>
+          </div>
+        </details>
+
+        <details class="card" id="card-respiration">
+          <summary>
+            <span class="card-ic resp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v6M10 9c-2 0-5 1-5 5 0 2 1 3 2 3s2-2 2-4V9M10 9c2 0 5 1 5 5 0 2-1 3-2 3s-2-2-2-4V9" fill="none"/></svg></span>
+            <span class="card-t">Respiratory System <small>How it breathes</small></span><i class="chev" aria-hidden="true"></i>
+          </summary>
+          <div class="card-body">
+            <figure id="resp-diagram" class="diagram"></figure>
+            <p id="respiration"></p>
+          </div>
+        </details>
+
+        <details class="card" id="card-excretion">
+          <summary>
+            <span class="card-ic excr"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z" fill="none"/></svg></span>
+            <span class="card-t">Excretory System <small>Name &amp; structure</small></span><i class="chev" aria-hidden="true"></i>
+          </summary>
+          <div class="card-body">
+            <p id="excretion"></p>
+          </div>
+        </details>
+
+        <details class="card" id="card-internal">
+          <summary>
+            <span class="card-ic xr"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none"/><circle cx="10" cy="10" r="2.4"/></svg></span>
+            <span class="card-t">Internal Anatomy <small>X-ray view</small></span><i class="chev" aria-hidden="true"></i>
+          </summary>
+          <div class="card-body">
+            <div class="xray-row">
+              <label for="xray2">Shell opacity</label>
+              <input type="range" id="xray2" min="0.1" max="1" step="0.05" value="1" />
+              <output id="xray2-val" class="pct" for="xray2">100%</output>
+            </div>
+            <p class="hint">Organs in this model. Click one to inspect it; the shell switches to X-ray automatically.</p>
+            <ul id="organ-list" class="organ-list"></ul>
+          </div>
+        </details>
+      </div>
+
+      <footer class="panel-foot">
+        <button type="button" class="btn" id="compare-btn">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="6" height="12" rx="1.5" fill="none"/><rect x="11.5" y="4" width="6" height="12" rx="1.5" fill="none"/></svg>Compare Subphyla
+        </button>
+        <button type="button" class="btn primary" id="quiz-btn">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none"/><path d="M7.8 7.8a2.3 2.3 0 114 1.6c-.9.7-1.8 1.2-1.8 2.4M10 14.4v.1" fill="none"/></svg>Quiz / Guide
+        </button>
+      </footer>
     </aside>
   </main>
+
+  <dialog id="compare-modal" class="modal glass" aria-labelledby="compare-title">
+    <header class="modal-head">
+      <h2 id="compare-title">Compare Subphyla</h2>
+      <button type="button" class="icon-btn sm" data-close title="Close (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none"/></svg></button>
+    </header>
+    <div class="table-wrap"><table id="compare-table"></table></div>
+    <p class="modal-foot">Click a column header to open that subphylum in 3D.</p>
+  </dialog>
+
+  <dialog id="quiz-modal" class="modal glass" aria-labelledby="quiz-title">
+    <header class="modal-head">
+      <h2 id="quiz-title">Anatomy Quiz</h2>
+      <span class="quiz-progress" id="quiz-progress"></span>
+      <button type="button" class="icon-btn sm" data-close title="Close (Esc)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none"/></svg></button>
+    </header>
+    <div id="quiz-body" class="quiz-body"></div>
+  </dialog>
 
   <script type="module" src="./viewer.js"></script>
 </body>
