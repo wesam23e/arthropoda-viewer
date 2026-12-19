@@ -83,7 +83,7 @@ export const SUBPHYLA = {
 
   chelicerata: {
     name: 'Chelicerata', sub: 'Spiders, scorpions, mites & horseshoe crabs',
-    variants: { 'Horseshoe Crabs': 'limulus', Scorpions: 'scorpion' },
+    variants: { 'Horseshoe Crabs': 'limulus', Scorpions: 'scorpion', Ticks: 'tick', Mites: 'mite' },
     variantPins: {
       limulus: [
         { label: 'Prosoma', mesh: 'Shell_Prosoma', dir: [0.3, 1, 0] },
@@ -101,6 +101,24 @@ export const SUBPHYLA = {
         { label: 'Pectines', mesh: 'Shell_Pectines', dir: [0, -1, 1] },
         { label: 'Book lungs', mesh: 'Organ_BookLung_R', organ: true },
         { label: 'Venom glands', mesh: 'Organ_StingVenomGlands', organ: true },
+      ],
+      tick: [
+        { label: 'Scutum', mesh: 'Shell_Scutum', dir: [0, 1, 0] },
+        { label: 'Capitulum (mouthparts)', mesh: 'Shell_Capitulum', dir: [1, 0.2, 0] },
+        { label: "Haller's organ", mesh: 'Shell_HallersOrgan', dir: [1, 1, 0.3] },
+        { label: 'Legs', mesh: 'Shell_AcariLegs', dir: [-0.3, 0.3, 1] },
+        { label: 'Spiracular plate', mesh: 'Shell_SpiracularPlates', dir: [0, 0, 1] },
+        { label: 'Salivary glands', mesh: 'Organ_SalivaryGlands', organ: true },
+        { label: 'Midgut', mesh: 'Organ_Gut', organ: true },
+      ],
+      mite: [
+        { label: 'Dorsal shield', mesh: 'Shell_DorsalShield', dir: [0, 1, 0] },
+        { label: 'Gnathosoma', mesh: 'Shell_Gnathosoma', dir: [1, 0, 0] },
+        { label: 'Legs', mesh: 'Shell_AcariLegs', dir: [1, 0.3, 0.6] },
+        { label: 'Marginal setae', mesh: 'Shell_MarginalSetae', dir: [-1, 0, 0.3] },
+        { label: 'Peritreme', mesh: 'Shell_Peritremes', dir: [0.3, -0.3, 1] },
+        { label: 'Ovary & egg', mesh: 'Organ_Ovary', organ: true },
+        { label: 'Tracheae', mesh: 'Organ_Tracheae', organ: true },
       ],
     },
     taxon: 'Classes: Arachnida, Merostomata (+ Pycnogonida)', species: '115,000+ described species',
@@ -138,7 +156,7 @@ export const SUBPHYLA = {
     name: 'Crustacea', sub: 'Crabs, lobsters, shrimp & kin',
     taxon: 'Classes: Malacostraca, Maxillopoda, Branchiopoda & others', species: '67,000+ described species',
     model: 'Lobsters',
-    variants: { Crabs: 'crab', Shrimp: 'shrimp' },
+    variants: { Crabs: 'crab', Shrimp: 'shrimp', Barnacles: 'barnacle', Woodlice: 'woodlouse' },
     variantPins: {
       crab: [
         { label: 'Carapace', mesh: 'Shell_Carapace', dir: [-0.3, 1, 0] },
@@ -155,6 +173,23 @@ export const SUBPHYLA = {
         { label: 'Tail fan', mesh: 'Shell_TailFan', dir: [-1, -0.3, 0.5] },
         { label: 'Swimmerets', mesh: 'Shell_Swimmerets', dir: [0, -1, 1] },
         { label: 'Gills', mesh: 'Organ_Gills_R', organ: true },
+        { label: 'Hepatopancreas', mesh: 'Organ_Hepatopancreas', organ: true },
+      ],
+      barnacle: [
+        { label: 'Wall plates', mesh: 'Shell_WallPlates', dir: [0, 0.6, 1] },
+        { label: 'Operculum (lid)', mesh: 'Shell_Operculum', dir: [0, 1, 0] },
+        { label: 'Cirri', mesh: 'Shell_Cirri', dir: [1, 1, 0] },
+        { label: 'Base plate', mesh: 'Shell_BasePlate', dir: [0, -0.2, 1] },
+        { label: 'Cement glands', mesh: 'Organ_CementGland', organ: true },
+        { label: 'Adductor muscle', mesh: 'Organ_AdductorMuscle', organ: true },
+      ],
+      woodlouse: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [1, 0.5, 0] },
+        { label: 'Antennae', mesh: 'Shell_Antennae', dir: [1, 0, 0.6] },
+        { label: 'Pereon', mesh: 'Shell_Pereon', dir: [0, 1, 0], x: [0.4, 0.6] },
+        { label: 'Uropods', mesh: 'Shell_Uropods', dir: [-1, 0, 0.4] },
+        { label: 'Pleopods', mesh: 'Shell_Pleopods', dir: [0, -1, 0.3] },
+        { label: 'Pseudotracheae', mesh: 'Organ_Pseudotracheae', organ: true },
         { label: 'Hepatopancreas', mesh: 'Organ_Hepatopancreas', organ: true },
       ],
     },
