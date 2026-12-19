@@ -14,7 +14,7 @@ export const SUBPHYLA = {
     taxon: 'Class: Insecta (+ Collembola, Protura, Diplura)', species: '1,000,000+ described species',
     model: 'Beetles',
     glb: './hexapoda.glb',
-    variants: { Butterflies: 'butterfly', Ants: 'ant' },
+    variants: { Butterflies: 'butterfly', Ants: 'ant', Bees: 'bee', Grasshoppers: 'grasshopper' },
     variantPins: {
       butterfly: [
         { label: 'Head', mesh: 'Shell_Head', dir: [0.3, 1, 0] },
@@ -32,6 +32,24 @@ export const SUBPHYLA = {
         { label: 'Gaster', mesh: 'Shell_Gaster', dir: [-0.3, 1, 0] },
         { label: 'Social stomach', mesh: 'Organ_SocialStomach', organ: true },
         { label: 'Venom gland', mesh: 'Organ_VenomGland', organ: true },
+      ],
+      bee: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [0.3, 1, 0] },
+        { label: 'Branched hairs', mesh: 'Shell_Hair', dir: [0, 1, 0.3] },
+        { label: 'Membranous wings', mesh: 'Shell_MembraneWings', dir: [-0.4, 0.6, 1] },
+        { label: 'Pollen basket', mesh: 'Shell_PollenBaskets', dir: [0, 0, 1] },
+        { label: 'Sting', mesh: 'Shell_Sting', dir: [-1, 0, 0] },
+        { label: 'Honey stomach', mesh: 'Organ_HoneyStomach', organ: true },
+        { label: 'Venom sac', mesh: 'Organ_VenomSac', organ: true },
+      ],
+      grasshopper: [
+        { label: 'Head', mesh: 'Shell_Head', dir: [0.3, 1, 0] },
+        { label: 'Pronotum', mesh: 'Shell_Pronotum', dir: [0, 1, 0] },
+        { label: 'Tegmina', mesh: 'Shell_Tegmina', dir: [-0.3, 1, 0.5], x: [0.3, 0.6] },
+        { label: 'Jumping leg', mesh: 'Shell_JumpingLegs', dir: [-0.3, 1, 1] },
+        { label: 'Tympanum (ear)', mesh: 'Shell_Tympanum', dir: [0, 0, 1] },
+        { label: 'Gastric caeca', mesh: 'Organ_GastricCaeca', organ: true },
+        { label: 'Jumping muscles', mesh: 'Organ_JumpingMuscles', organ: true },
       ],
     },
     examples: ['Beetles', 'Butterflies', 'Ants', 'Bees', 'Grasshoppers'],
@@ -65,7 +83,7 @@ export const SUBPHYLA = {
 
   chelicerata: {
     name: 'Chelicerata', sub: 'Spiders, scorpions, mites & horseshoe crabs',
-    variants: { 'Horseshoe Crabs': 'limulus' },
+    variants: { 'Horseshoe Crabs': 'limulus', Scorpions: 'scorpion' },
     variantPins: {
       limulus: [
         { label: 'Prosoma', mesh: 'Shell_Prosoma', dir: [0.3, 1, 0] },
@@ -74,6 +92,15 @@ export const SUBPHYLA = {
         { label: 'Telson', mesh: 'Shell_Telson', dir: [-1, 0.2, 0] },
         { label: 'Book gills', mesh: 'Organ_BookGills', organ: true },
         { label: 'Hepatopancreas', mesh: 'Organ_DigestiveGland', organ: true },
+      ],
+      scorpion: [
+        { label: 'Prosoma', mesh: 'Shell_Carapace', dir: [0.3, 1, 0] },
+        { label: 'Pedipalp (pincer)', mesh: 'Shell_Pedipalps', dir: [1, 0.3, 0.6] },
+        { label: 'Metasoma (tail)', mesh: 'Shell_Metasoma', dir: [-1, 0.5, 0] },
+        { label: 'Sting', mesh: 'Shell_Stinger', dir: [1, -0.5, 0] },
+        { label: 'Pectines', mesh: 'Shell_Pectines', dir: [0, -1, 1] },
+        { label: 'Book lungs', mesh: 'Organ_BookLung_R', organ: true },
+        { label: 'Venom glands', mesh: 'Organ_StingVenomGlands', organ: true },
       ],
     },
     taxon: 'Classes: Arachnida, Merostomata (+ Pycnogonida)', species: '115,000+ described species',
@@ -111,13 +138,22 @@ export const SUBPHYLA = {
     name: 'Crustacea', sub: 'Crabs, lobsters, shrimp & kin',
     taxon: 'Classes: Malacostraca, Maxillopoda, Branchiopoda & others', species: '67,000+ described species',
     model: 'Lobsters',
-    variants: { Crabs: 'crab' },
+    variants: { Crabs: 'crab', Shrimp: 'shrimp' },
     variantPins: {
       crab: [
         { label: 'Carapace', mesh: 'Shell_Carapace', dir: [-0.3, 1, 0] },
         { label: 'Cheliped (claw)', mesh: 'Shell_Chelipeds', dir: [1, 0.3, 0.4] },
         { label: 'Stalked eye', mesh: 'Shell_Eyes', dir: [1, 0.6, 0.4] },
         { label: 'Walking legs', mesh: 'Shell_WalkingLegs', dir: [-0.3, 0.4, 1] },
+        { label: 'Gills', mesh: 'Organ_Gills_R', organ: true },
+        { label: 'Hepatopancreas', mesh: 'Organ_Hepatopancreas', organ: true },
+      ],
+      shrimp: [
+        { label: 'Rostrum', mesh: 'Shell_Rostrum', dir: [1, 0.3, 0] },
+        { label: 'Carapace', mesh: 'Shell_Carapace', dir: [0, 1, 0.3] },
+        { label: 'Pleon (abdomen)', mesh: 'Shell_Pleon', dir: [0, 1, 0.3], x: [0.4, 0.6] },
+        { label: 'Tail fan', mesh: 'Shell_TailFan', dir: [-1, -0.3, 0.5] },
+        { label: 'Swimmerets', mesh: 'Shell_Swimmerets', dir: [0, -1, 1] },
         { label: 'Gills', mesh: 'Organ_Gills_R', organ: true },
         { label: 'Hepatopancreas', mesh: 'Organ_Hepatopancreas', organ: true },
       ],

@@ -411,3 +411,79 @@ Object.assign(REGIONS.crustacea, {
   Shell_Apron: { label: 'Abdomen (apron)', what: 'The crab abdomen, small and folded forward under the body against the sternum.', how: ['It is narrow in males.', 'In females it is wide and holds thousands of eggs on the swimmerets underneath.'], links: 'Rear of the cephalothorax → folded abdomen → anus near its tip.', role: 'Tucking the abdomen away is what turned a lobster-like ancestor into a crab (carcinisation).' },
   Shell_Mouthparts: { label: 'Maxillipeds (mouthparts)', what: 'Flat outer mouthparts that close like doors over the jaws.', how: ['They hold and tear food.', 'A paddle on the second maxilla pumps water through the gill chambers.'], links: 'Head → mandibles + maxillae + maxillipeds.', role: 'The same appendages feed the crab and keep its gills ventilated.' },
 });
+
+// ---------------------------------------------------------------- Blender models, batch 2 (bee, grasshopper, scorpion, shrimp)
+Object.assign(ORGANS.hexapoda, {
+  HoneyStomach: {
+    what: 'The honeybee crop: a stretchy sac in the front of the abdomen that carries nectar back to the hive.',
+    how: ['It can hold nearly the bee\'s own body weight in nectar.', 'A valve (proventriculus) keeps the load from flowing on into the midgut.', 'Enzymes added on the way start turning nectar into honey.'],
+    links: 'Tongue → oesophagus through the thorax → honey stomach → proventriculus → midgut.',
+    role: 'Lets one forager carry food for the whole colony, then pass it to house bees mouth-to-mouth.',
+  },
+  VenomSac: {
+    what: 'The venom gland and storage sac at the base of the sting.',
+    how: ['Long thin gland tubes make the venom.', 'It collects in the sac.', 'When the bee stings, muscles pump venom down the sting shaft.'],
+    links: 'Venom glands → venom sac → sting.',
+    role: 'Colony defence. The sting is a modified egg-laying tube, so only females sting.',
+  },
+  CropGizzard: {
+    what: 'The foregut of a plant-eating insect: a large crop that stores chewed leaves, followed by a muscular gizzard (proventriculus).',
+    how: ['Leaves cut by the mandibles are stored in the crop.', 'Digestion starts here with enzymes passed forward from the midgut.', 'Hard teeth inside the gizzard grind the food and act as a valve.'],
+    links: 'Mouth → oesophagus → crop → gizzard → midgut.',
+    role: 'Lets a grasshopper eat fast, then process tough plant material later.',
+  },
+  GastricCaeca: {
+    what: 'Finger-like pouches at the front of the midgut.',
+    how: ['They add surface area for making enzymes and absorbing nutrients.', 'Fluid circulates between them and the midgut.'],
+    links: 'Gizzard → gastric caeca + midgut.',
+    role: 'Extra digestive power for a diet of leaves, which are hard to digest.',
+  },
+  JumpingMuscles: {
+    what: 'The huge extensor muscle that fills the hind femur, with fibres angled onto a central tendon like a feather.',
+    how: ['It contracts slowly while a catch at the knee holds the leg bent.', 'Energy is stored in springy cuticle at the knee.', 'Releasing the catch flicks the tibia out in a fraction of a second.'],
+    links: 'Femur wall → pennate fibres → tendon → tibia.',
+    role: 'A catapult: stored energy lets a grasshopper jump about 20 times its body length.',
+  },
+});
+Object.assign(ORGANS.chelicerata, {
+  NerveCord: {
+    what: 'A fused brain in the prosoma, then a ventral nerve cord with ganglia that runs on into the tail.',
+    how: ['The brain takes in signals from the eyes, pectines and leg hairs.', 'Ganglia in the tail segments control the strike of the sting.'],
+    links: 'Eyes, pectines and legs → brain → ventral cord → tail ganglia.',
+    role: 'Scorpions keep more separate ganglia than spiders, an older arrangement.',
+  },
+  StingVenomGlands: {
+    what: 'A pair of venom glands inside the bulb of the telson, opening near the tip of the sting.',
+    how: ['Muscles around each gland squeeze venom out.', 'The tail swings forward over the body to drive the sting in.'],
+    links: 'Venom glands → ducts → two pores near the sting tip.',
+    role: 'Used to subdue prey and for defence. Most scorpion stings are like a bee sting; a few species are dangerous.',
+  },
+});
+Object.assign(REGIONS.hexapoda, {
+  Shell_Tongue: { label: 'Tongue (glossa)', what: 'The bee\'s hairy tongue, part of a chewing-and-lapping mouthpart set.', how: ['It flicks in and out to lap up nectar.', 'Mouthpart sheaths around it form a tube.'], links: 'Head → labium → glossa.', role: 'Bees keep chewing mandibles too, for shaping wax and handling pollen.' },
+  Shell_Hair: { label: 'Branched hairs', what: 'Dense hairs on the bee body. Many are feathery, with side branches.', how: ['Pollen sticks to them, helped by static electricity.', 'The legs comb it off into the pollen baskets.'], links: 'Head, thorax and abdomen → combs on the legs.', role: 'This is what makes bees such good pollinators.' },
+  Shell_Sting: { label: 'Sting', what: 'A sharp shaft made of a modified egg-laying tube (ovipositor).', how: ['Two barbed lancets slide back and forth to work it into the skin.', 'In honeybees the barbs catch in mammal skin, so the sting tears off.'], links: 'Venom sac → sting shaft.', role: 'Only female bees and wasps can sting.' },
+  Shell_MembraneWings: { label: 'Membranous wings', what: 'Two pairs of clear wings with a simple pattern of veins.', how: ['Tiny hooks on the hindwing edge lock onto the forewing, so both pairs beat as one.', 'They beat about 230 times a second.'], links: 'Thorax → wing hinge; veins carry hemolymph, nerves and tracheae.', role: 'Hymenoptera means "membrane wing".' },
+  Shell_PollenBaskets: { label: 'Pollen baskets (corbiculae)', what: 'A smooth, concave area on the hind tibia ringed with long curved hairs, carrying a ball of packed pollen.', how: ['The bee combs pollen from its body.', 'It moistens it with nectar and presses it into the basket.'], links: 'Body hairs → combs on the legs → basket on the hind tibia.', role: 'Lets a bee carry pollen home to feed the larvae.' },
+  Shell_Pronotum: { label: 'Pronotum', what: 'The saddle-shaped shield on top of the first thoracic segment, draping down the sides.', how: ['It protects the neck and the front of the thorax.', 'Muscles for the head and front legs attach inside.'], links: 'Head ↔ pronotum ↔ meso- and metathorax.', role: 'Its shape helps tell grasshopper species apart.' },
+  Shell_Tegmina: { label: 'Tegmina (leathery forewings)', what: 'Narrow, toughened forewings that fold roof-like over the back.', how: ['At rest they cover and protect the hindwings.', 'In flight they open but do little of the work.'], links: 'Mesothorax → tegmina; hindwings fold beneath them.', role: 'Protection and camouflage; some species rub them to sing.' },
+  Shell_FoldedHindwings: { label: 'Hindwings (folded)', what: 'Broad membranous flight wings folded like a fan under the tegmina.', how: ['They spread out for flight.', 'Thoracic muscles beat them.'], links: 'Metathorax → hindwing.', role: 'Locusts use them to fly hundreds of kilometres in swarms.' },
+  Shell_JumpingLegs: { label: 'Jumping hind legs', what: 'Hind legs with a huge femur and a long spiny tibia.', how: ['The femur holds the jumping muscle.', 'The tibia snaps out and launches the insect.', 'The spines grip and are used in defence.'], links: 'Metathorax → femur → tibia → tarsus.', role: 'Orthoptera are built for jumping; some also rub the femur on the wing to make sound.' },
+  Shell_Tympanum: { label: 'Tympanum (ear)', what: 'A thin, drum-like membrane on each side of the first abdominal segment.', how: ['Sound makes it vibrate.', 'Sensory cells attached inside turn that into nerve signals.'], links: 'Tympanum → auditory organ → nerve cord.', role: 'Grasshoppers hear each other\'s songs with ears on their abdomen.' },
+  Shell_Ovipositor: { label: 'Ovipositor', what: 'Short, hard valves at the tip of the female abdomen.', how: ['They dig a hole in the soil by opening and closing.', 'Eggs are laid deep in the ground in a protective pod.'], links: 'Last abdominal segments → valves.', role: 'Protects the eggs through dry seasons or winter.' },
+});
+Object.assign(REGIONS.chelicerata, {
+  Shell_Carapace: { label: 'Prosoma (carapace)', what: 'The front shield of the scorpion, carrying the eyes, chelicerae, pedipalps and four leg pairs.', how: ['A pair of median eyes sits on top and 2–5 lateral eyes at each front corner.', 'The brain and sucking stomach lie beneath it.'], links: 'Prosoma → mesosoma → metasoma.', role: 'The control and feeding centre of the body.' },
+  Shell_Mesosoma: { label: 'Mesosoma (pre-abdomen)', what: 'The broad front part of the abdomen: seven segments with plates on top and below.', how: ['It holds the book lungs, heart, digestive glands and reproductive organs.', 'Membranes between the plates let it swell after a meal.'], links: 'Prosoma → mesosoma → metasoma; book-lung slits on the underside.', role: 'Storage space: a scorpion can go months without eating.' },
+  Shell_Metasoma: { label: 'Metasoma ("tail")', what: 'Five narrow ring segments that make up the "tail" — really the back part of the abdomen.', how: ['Muscles between the rings let it arch over the back.', 'The gut runs through it to the anus near the end.'], links: 'Mesosoma → 5 metasomal rings → telson.', role: 'Aims and drives the sting.' },
+  Shell_Stinger: { label: 'Telson & sting (aculeus)', what: 'The last part of the body: a bulb holding the venom glands, ending in a curved sharp sting.', how: ['The tail swings forward to drive it in.', 'Venom comes out through two small pores near the tip.'], links: 'Metasoma → telson → aculeus.', role: 'Defence and subduing prey.' },
+  Shell_Pedipalps: { label: 'Pedipalps (pincers)', what: 'The second pair of appendages, ending in large claws (chelae).', how: ['They seize and hold prey.', 'Fine hairs on them (trichobothria) sense air movement from nearby prey.'], links: 'Prosoma → pedipalp segments → chela.', role: 'In spiders the same appendages are small feelers.' },
+  Shell_Chelicerae: { label: 'Chelicerae', what: 'Small pincer-like first appendages in front of the mouth.', how: ['They tear prey into pieces small enough to digest outside the body.'], links: 'Front of the prosoma → mouth.', role: 'Gave the subphylum its name.' },
+  Shell_WalkingLegs: { label: 'Walking legs', what: 'Four pairs of jointed legs on the prosoma.', how: ['Sensitive hairs and slit organs on the legs pick up ground vibrations.'], links: 'Prosoma → coxae → claws.', role: 'Scorpions can locate prey from vibrations in the sand.' },
+  Shell_Pectines: { label: 'Pectines (comb organs)', what: 'A pair of comb-shaped sense organs under the body, found only in scorpions.', how: ['Their teeth carry thousands of sensory pegs.', 'They sweep the ground and taste and feel its texture.'], links: 'Underside of the mesosoma → nerves → brain.', role: 'Help find mates and suitable ground for depositing sperm packets.' },
+});
+Object.assign(REGIONS.crustacea, {
+  Shell_Rostrum: { label: 'Rostrum', what: 'A pointed, toothed spike that sticks forward from the front of the carapace.', how: ['It protects the eyes and the base of the antennae.', 'It may help steer and balance when swimming.'], links: 'Front of the carapace.', role: 'The number of teeth is used to identify shrimp species.' },
+  Shell_Pleon: { label: 'Pleon (abdomen)', what: 'Six movable abdominal segments with side plates (pleura), filled with powerful muscles.', how: ['A sudden flex of these muscles drives the tail fan down.', 'The shrimp shoots backwards: the "caridoid escape".'], links: 'Carapace → 6 abdominal segments → tail fan.', role: 'This muscle is the part people eat.' },
+  Shell_TailFan: { label: 'Tail fan (telson + uropods)', what: 'The telson in the middle and a pair of two-branched uropods on each side, spread like a fan.', how: ['It works like a paddle during the tail-flip escape.'], links: 'Last abdominal segment → telson + uropods; the anus opens on the telson.', role: 'Turns one flex of the abdomen into a fast backward dart.' },
+});
